@@ -1,0 +1,48 @@
+{
+  "name": "gully-dev-copilot",
+  "displayName": "Gully Dev Copilot",
+  "description": "Explain contracts and transactions, draft Foundry tests and check your Gully Core integration. Nothing leaves your machine until you press Send.",
+  "version": "0.1.0",
+  "publisher": "gully-labs",
+  "license": "MIT",
+  "engines": { "vscode": "^1.100.0" },
+  "categories": ["AI", "Programming Languages", "Other"],
+  "keywords": ["solidity", "foundry", "gully", "web3", "evm"],
+  "repository": { "type": "git", "url": "git+https://github.com/gully-labs/gully-devtools.git", "directory": "packages/vscode" },
+  "main": "./out/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": "limited", "description": "In an untrusted folder the extension only answers when you press Send; it reads no files on its own." },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": { "activitybar": [{ "id": "gully", "title": "Gully", "icon": "media/gully-mark.svg" }] },
+    "views": { "gully": [{ "type": "webview", "id": "gully.chat", "name": "Dev Copilot" }] },
+    "commands": [
+      { "command": "gully.openChat", "title": "Gully: Open Dev Copilot" },
+      { "command": "gully.explainSelection", "title": "Gully: Explain selected code" },
+      { "command": "gully.generateForgeTest", "title": "Gully: Draft a Foundry test for this function" },
+      { "command": "gully.explainAddress", "title": "Gully: Explain a transaction or contract address" },
+      { "command": "gully.checkIntegration", "title": "Gully: Check my Gully Core integration (local)" },
+      { "command": "gully.insertSnippet", "title": "Gully: Insert integration snippet" },
+      { "command": "gully.signIn", "title": "Gully: Sign in with Gully ID" },
+      { "command": "gully.signOut", "title": "Gully: Sign out" },
+      { "command": "gully.toggleHover", "title": "Gully: Turn address hover on or off" }
+    ],
+    "menus": { "editor/context": [{ "command": "gully.explainSelection", "when": "editorHasSelection", "group": "gully@1" }, { "command": "gully.generateForgeTest", "when": "editorLangId == solidity", "group": "gully@2" }] },
+    "configuration": {
+      "title": "Gully",
+      "properties": {
+        "gully.chainId": { "type": "number", "default": 485590, "description": "Chain used for address and transaction reads (485590 is Gully Chain Testnet)." },
+        "gully.hover.enabled": { "type": "boolean", "default": false, "description": "Show token facts when you hover a 0x address. Sends only that address to Gully read services. Off by default." },
+        "gully.offline": { "type": "boolean", "default": false, "description": "Use built-in sample data instead of live reads (demos and tests)." }
+      }
+    }
+  },
+  "scripts": {
+    "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=out/extension.js --minify",
+    "package": "npm run bundle && vsce package --no-dependencies"
+  },
+  "dependencies": { "@gullylabs/devtools-core": "0.1.0" },
+  "devDependencies": { "@vscode/vsce": "^3.0.0" }
+}

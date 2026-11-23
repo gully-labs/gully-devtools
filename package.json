@@ -1,0 +1,29 @@
+{
+  "name": "gully-devtools",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Gully for developers: CLI, editor extension, GitHub App and desktop app. Private monorepo, not published.",
+  "workspaces": [
+    "packages/core",
+    "packages/cli",
+    "packages/vscode",
+    "packages/github-app",
+    "packages/desktop"
+  ],
+  "scripts": {
+    "build": "tsc -b packages/core packages/cli packages/github-app packages/vscode && node scripts/bundle-desktop.mjs",
+    "test": "npm run build && node --test \"packages/core/dist/test/*.test.js\" \"packages/cli/dist/test/*.test.js\" \"packages/github-app/dist/test/*.test.js\" \"packages/vscode/dist/test/*.test.js\"",
+    "shots": "node scripts/shots.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.100.0",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.65.1",
+    "typescript": "^5.6.0"
+  }
+}

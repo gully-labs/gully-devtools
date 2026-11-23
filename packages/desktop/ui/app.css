@@ -1,0 +1,25 @@
+:root{--bg:#F1F3F8;--surface:#fff;--fg:#0E1C38;--muted:#4A5778;--edge:#D5DBEA;--accent:#3754A0;--on:#fff}
+[data-theme=dark]{--bg:#0B1428;--surface:#0E1C38;--fg:#EEF1F9;--muted:#A6B1CC;--edge:#243459;--accent:#6F8DDF;--on:#0B1428}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--edge)}
+.bar h1{font-size:17px;margin:0;flex:1}.mark{height:28px;width:auto}
+.chip{border:1px solid var(--edge);border-radius:999px;padding:4px 12px;font-size:13px;min-height:28px;display:inline-flex;align-items:center}
+main{display:grid;gap:16px;padding:16px;max-width:880px;margin:0 auto}
+@media(min-width:900px){main{grid-template-columns:1fr 1fr;max-width:1100px;align-items:start}}
+.card{background:var(--surface);border:1px solid var(--edge);border-radius:8px;padding:16px}
+h2{font-size:16px;margin:0 0 6px}.muted{color:var(--muted);margin:4px 0 10px}.small{font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center}
+button{font:inherit;min-height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--edge);background:var(--surface);color:var(--fg);cursor:pointer}
+button.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+button.ghost{background:transparent}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+textarea{flex:1;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--edge);border-radius:6px;padding:8px;resize:vertical}
+.facts{white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,Consolas,monospace;margin:12px 0 0;min-height:24px}
+.log{min-height:160px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.empty{text-align:center;color:var(--muted);padding:16px}.empty img{width:72px;height:auto}
+.msg{border:1px solid var(--edge);border-radius:6px;padding:8px;white-space:pre-wrap}.msg.user{background:var(--bg)}
+.badge{font-size:12px;border:1px solid var(--edge);border-radius:4px;padding:2px 6px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px}
+kbd{border:1px solid var(--edge);border-radius:4px;padding:0 4px;font-size:12px}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}

@@ -1,0 +1,1 @@
+Owner/designer step: icons/icon.png (and .ico/.icns via 'cargo tauri icon') made from the kit mark. Not generated here.
