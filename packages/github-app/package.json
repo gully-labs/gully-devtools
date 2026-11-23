@@ -5,6 +5,11 @@
   "description": "Gully PR review GitHub App: webhook handler that explains Solidity diffs in plain words. Not deployed.",
   "license": "MIT",
   "main": "dist/src/handler.js",
-  "dependencies": { "@gullylabs/devtools-core": "0.1.0" },
-  "engines": { "node": ">=20" }
+  "dependencies": {
+    "@gullylabs/devtools-core": "0.1.0",
+    "@gullylabs/devtools-checks": "0.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import fs from "node:fs";
+import { MODULES, MODULE_INFO, collectFiles, runChecks, renderMarkdown, toSarif, summarize, checkAirdropCsv, validateSafeBatch, sendLocalWebhook, snippetsFor, type ModuleId } from "@gullylabs/devtools-checks";
 import { VERSION, ask, AskError, defaultClient, explain, getBalance, formatCredits, CreditsError, startDeviceLogin, pollDeviceLogin, AuthError, FileTokenStore, currentToken, detect, ToolError, unwrap, INFO_ONLY_LINE, type ToolClient, type TokenStore, type Tokens, DEFAULT_CHAIN } from "@gullylabs/devtools-core";
 
 export interface IO {
@@ -35,7 +37,12 @@ Usage: gully <group> <command> [options]      (zero install: npx @gullylabs/cli)
   init [dir]                Start a Gully Core app (@gullylabs/create-core-app)
   doctor                    Check your setup (network, sign-in, tools). No data is sent anywhere else
   completion <shell>        Print completions: bash, zsh, fish, pwsh
-  pay, swoop                Planned, not built yet
+  check [path]              Offline product checks (--modules core,swoop,rpc,pay,id,multisig,web,secrets, --sarif file, --json)
+  snippet [module]          Integration snippets (core, swoop, rpc, pay, id, kre8, multisig)
+  airdrop check <file.csv>  Validate an airdrop list (address,amount; up to 500 holders)
+  multisig check <file>     Validate a Transaction Builder batch for Gully chains
+  pay test-webhook <url> --secret <throwaway>   Send a signed sample event to YOUR localhost handler
+  swoop                     Planned, not built yet
 
 Older flat forms still work: gully ask, gully explain, gully credits, gully login, gully logout.
 Telemetry is off. Nothing is collected.
@@ -59,7 +66,7 @@ interface Parsed {
 export function parseArgs(argv: string[]): Parsed {
   const flags: Record<string, string | boolean> = {};
   const rest: string[] = [];
-  const valued = new Set(["chain"]);
+  const valued = new Set(["chain", "modules", "sarif", "secret", "decimals", "event", "fail-on"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "-h") flags.help = true;
@@ -144,6 +151,54 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
         else for (const r of data.results ?? []) io.out(`${r.title}\n  ${r.url}\n  ${r.description ?? r.snippet ?? ""}`);
         return 0;
       }
+      case "check": {
+        const mods = typeof flags.modules === "string" ? (flags.modules as string).split(",").map((x) => x.trim()).filter(Boolean) : [];
+        const bad = mods.filter((m) => !(MODULES as readonly string[]).includes(m));
+        if (bad.length) return io.err(`Unknown module(s): ${bad.join(", ")}. Known: ${MODULES.join(", ")}`), 2;
+        const target = rest[0] ?? ".";
+        if (!fs.existsSync(target)) return io.err(`No such path: ${target}`), 2;
+        const files = collectFiles(target);
+        const findings = runChecks(files, { modules: mods.length ? (mods as ModuleId[]) : undefined });
+        if (typeof flags.sarif === "string") fs.writeFileSync(flags.sarif as string, JSON.stringify(toSarif(findings), null, 2));
+        if (json) io.out(j({ summary: summarize(findings), findings }));
+        else io.out(renderMarkdown(findings, { title: `gully check: ${files.length} files`, modules: mods.length ? (mods as ModuleId[]) : undefined }));
+        const fail = flags["fail-on"];
+        const s2 = summarize(findings);
+        return (fail === "look-closely" && s2.lookClosely > 0) || (fail === "attention" && s2.lookClosely + s2.attention > 0) ? 1 : 0;
+      }
+      case "modules":
+        for (const m of MODULES) io.out(`${MODULE_INFO[m].name.padEnd(22)} does: ${MODULE_INFO[m].does}
+${"".padEnd(22)} never: ${MODULE_INFO[m].never}`);
+        return 0;
+      case "snippet": {
+        const list = snippetsFor(rest[0]);
+        if (!list.length) return io.err("Modules: core, swoop, rpc, pay, id, kre8, multisig"), 2;
+        for (const x of list) io.out(`# ${x.label} [${x.module}]${x.note ? "  (" + x.note + ")" : ""}
+${x.body}`);
+        return 0;
+      }
+      case "airdrop": {
+        if (rest[0] !== "check" || !rest[1]) return io.err("Usage: gully airdrop check <file.csv> [--decimals 18]"), 2;
+        const r = checkAirdropCsv(fs.readFileSync(rest[1], "utf8"), { decimals: flags.decimals ? Number(flags.decimals) : 18 });
+        if (json) io.out(j({ ...r, totalBaseUnits: r.totalBaseUnits.toString() }));
+        else {
+          io.out(`${r.recipients} recipients (${r.uniqueRecipients} unique), total ${r.totalBaseUnits} base units`);
+          for (const i of r.issues.slice(0, 50)) io.out(`  line ${i.line}: ${i.message}`);
+          io.out(r.ok ? "List looks well formed. Simulate the drop before you fund it." : "Fix the lines above first.");
+        }
+        return r.ok ? 0 : 1;
+      }
+      case "multisig": {
+        if (rest[0] !== "check" || !rest[1]) return io.err("Usage: gully multisig check <batch.json>"), 2;
+        const r = validateSafeBatch(fs.readFileSync(rest[1], "utf8"));
+        if (json) io.out(j(r));
+        else {
+          io.out(`${r.txCount} transaction(s)`);
+          for (const i of r.issues) io.out(`  [${i.severity}] ${i.where}: ${i.message}`);
+          io.out(r.ok ? "No blocking problems found in the file. Signers still review every call." : "Fix the lines above first.");
+        }
+        return r.ok ? 0 : 1;
+      }
       case "doctor": {
         const checks: [string, boolean, string][] = [];
         checks.push(["Node 20 or newer", Number(process.versions.node.split(".")[0]) >= 20, process.versions.node]);
@@ -167,7 +222,12 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
         io.out(c);
         return 0;
       }
-      case "pay":
+      case "pay": {
+        if (rest[0] !== "test-webhook" || !rest[1] || typeof flags.secret !== "string") return io.err("Usage: gully pay test-webhook <http://localhost:PORT/path> --secret <a throwaway secret you set in your handler>"), 2;
+        const r = await sendLocalWebhook(rest[1], flags.secret as string, typeof flags.event === "string" ? (flags.event as string) : undefined, deps.fetchImpl);
+        io.out(`Your handler answered ${r.status}. ${r.status >= 200 && r.status < 300 ? "It accepted the signed sample." : "It refused the signed sample: check the signature code."}`);
+        return r.status >= 200 && r.status < 300 ? 0 : 1;
+      }
       case "swoop":
         io.err(`gully ${cmd} is planned and not built yet.`);
         return 2;
@@ -224,7 +284,7 @@ export const realIO: IO = {
   isTTY: !!process.stdout.isTTY,
 };
 
-const GROUPS = ["ai", "core", "chain", "token", "docs", "id", "mcp", "init", "doctor", "completion", "pay", "swoop"];
+const GROUPS = ["ai", "core", "chain", "token", "docs", "id", "mcp", "init", "doctor", "completion", "pay", "swoop", "check", "modules", "snippet", "airdrop", "multisig"];
 const AI_SUB: Record<string, string> = { ask: "ask", explain: "explain", credits: "credits" };
 
 /** Map the grouped command line onto the flat handlers; `core` passes straight through to core-cli. */

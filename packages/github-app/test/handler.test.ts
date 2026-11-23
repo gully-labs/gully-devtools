@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { handleWebhook, verifySignature, MARKER, CONFIG_PATH, type GitHubPort } from "../src/handler";
+import { handleWebhook, verifySignature, changedLinesFromPatch, MARKER, CONFIG_PATH, type GitHubPort, type ChangedFile } from "../src/handler";
 
 const SECRET = "whsec_test";
 const sign = (raw: string) => "sha256=" + crypto.createHmac("sha256", SECRET).update(raw).digest("hex");
@@ -11,11 +11,11 @@ const event = (over: Record<string, unknown> = {}) =>
 const OLD = "contract V is Ownable { function set(uint a) external onlyOwner {} }";
 const NEW = "contract V is Ownable { function set(uint a) external {} }";
 
-function fake(files: Record<string, string>, comments: { id: number; body: string }[] = []) {
+function fake(files: Record<string, string>, comments: { id: number; body: string }[] = [], changed: ChangedFile[] = [{ path: "src/V.sol", status: "modified" }]) {
   const calls: string[] = [];
   const gh: GitHubPort = {
     readFile: async (_r, p, ref) => files[`${ref}:${p}`] ?? null,
-    listChangedSolidity: async () => [{ path: "src/V.sol", status: "modified" }],
+    listChangedFiles: async () => changed,
     findOwnComment: async (_r, _n, m) => comments.find((c) => c.body.includes(m))?.id ?? null,
     createComment: async (_r, _n, b) => void calls.push("create:" + b),
     updateComment: async (_r, id, b) => void calls.push(`update:${id}:` + b),
@@ -82,5 +82,53 @@ test("drafts, other events and other actions are ignored; oversize files are rep
   const r = await handleWebhook({ secret: SECRET, event: "pull_request", signature: sign(raw), raw, gh: big.gh });
   assert.equal(r.action, "commented");
   assert.match(big.calls[0]!, /larger than 200 KB and was skipped/);
+  assert.equal(calls.length, 0);
+});
+
+const KEYLINE = "0x" + "cd".repeat(32);
+const deliver = async (gh: GitHubPort) => {
+  const raw = event();
+  return handleWebhook({ secret: SECRET, event: "pull_request", signature: sign(raw), raw, gh });
+};
+
+test("modules: Pay, Swoop, secrets and web findings in ONE comment; the secret value is never echoed", async () => {
+  const files = {
+    [`B:${CONFIG_PATH}`]: '{"enabled":true,"modules":["pay","swoop","secrets","web"]}',
+    "H:server/hook.ts": `app.post("/webhooks/gullypay", (req,res)=>{ const s = req.headers["x-gullypay-signature"]; if (s === mac) ok(); });\nconst k = "${KEYLINE}";`,
+    "H:site/index.html": `<script src="https://swoopads.xyz/t.js"></script>\n<script src="https://cdn.example.com/a.js"></script>`,
+  };
+  const { gh, calls } = fake(files, [], [{ path: "server/hook.ts", status: "added" }, { path: "site/index.html", status: "added" }]);
+  const r = await deliver(gh);
+  assert.equal(r.action, "commented");
+  assert.equal(calls.length, 1);
+  const c = calls[0]!;
+  for (const m of [/Gully Pay/, /Swoop Ads/, /Secrets/, /Web basics/, /not compared in constant time/, /floating latest/, /no integrity attribute/]) assert.match(c, m);
+  assert.doesNotMatch(c, /cdcdcdcd/);
+  assert.doesNotMatch(c, /\bLGTM|\bapproved\b/i);
+});
+
+test("modules: a module that is not listed stays silent; Solidity diff runs only with core", async () => {
+  const files = { ...base, [`B:${CONFIG_PATH}`]: '{"enabled":true,"modules":["pay"]}' };
+  const { gh, calls } = fake(files);
+  assert.equal((await deliver(gh)).action, "no-changes");
+  assert.equal(calls.length, 0);
+  const withCore = fake({ ...base, [`B:${CONFIG_PATH}`]: '{"enabled":true,"modules":["core"]}' });
+  assert.equal((await deliver(withCore.gh)).action, "commented");
+  assert.match(withCore.calls[0]!, /onlyOwner removed/);
+});
+
+test("findings are limited to the lines the PR changed", async () => {
+  const files = { [`B:${CONFIG_PATH}`]: '{"enabled":true,"modules":["web"]}', "H:a.html": `<script src="https://cdn.example.com/old.js"></script>\n<script src="https://cdn.example.com/new.js"></script>` };
+  const { gh, calls } = fake(files, [], [{ path: "a.html", status: "modified", changedLines: [2] }]);
+  await deliver(gh);
+  assert.match(calls[0]!, /a\.html:2/);
+  assert.doesNotMatch(calls[0]!, /a\.html:1/);
+  assert.deepEqual(changedLinesFromPatch("@@ -1,2 +1,3 @@\n a\n+b\n c\n@@ -10 +11,2 @@\n-x\n+y\n+z"), [2, 11, 12]);
+});
+
+test("a fork head repo is read as data; an oversize or removed file is not analysed; config in ignore is honoured", async () => {
+  const files = { [`B:${CONFIG_PATH}`]: '{"enabled":true,"modules":["web"],"ignore":["docs"]}', "H:docs/a.html": `<script src="https://cdn.example.com/a.js"></script>` };
+  const { gh, calls } = fake(files, [], [{ path: "docs/a.html", status: "added" }, { path: "gone.html", status: "removed" }]);
+  assert.equal((await deliver(gh)).action, "no-changes");
   assert.equal(calls.length, 0);
 });

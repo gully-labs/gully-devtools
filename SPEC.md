@@ -11,6 +11,8 @@ Status: built and tested locally, NOT published, NOT deployed. Repo: `gully-devt
 | `gully-dev-copilot` (VS Code / Cursor / Open VSX) | packages/vscode | Sidebar chat, commands, status chip, opt-in address hover | 5 (logic) + VSIX packages |
 | `@gullylabs/github-app` | packages/github-app | PR review webhook handler (no deployment) | 6 |
 | Desktop (Tauri 2) | packages/desktop | Web UI (built, screenshotted) + Rust shell (UNBUILT: no Rust on the laptop) | screenshots only |
+| `@gullylabs/devtools-checks` | packages/checks | Product modules (core, swoop, rpc, pay, id, multisig, web, secrets), snippets, airdrop CSV and Safe batch validators, Pay/Swoop signing helpers, SARIF | 17 + 3 (Action) |
+| GitHub Action `gully-check` | action/ | Composite action, bundled `dist/index.js`, offline, SARIF + summary, never blocks unless `fail-on` | with checks |
 | Brand assets | packages/assets/brand | Kit files byte-identical, `SHA256SUMS` | |
 
 `npm test` runs build + 33 tests. Screenshots: `gully-protocol/design/gully-devtools-2026-11-23/` (desktop UI, light/dark, 390 and 1440, Edge, no console errors, no sideways scroll).
@@ -73,6 +75,14 @@ Status: built and tested locally, NOT published, NOT deployed. Repo: `gully-devt
 
 Kit marks and owl files are copied byte-identical (`packages/assets/brand/SHA256SUMS`); the wordmark is never typed. Colours from the kit (navy #0E1C38, blue #3754A0, light blue #6F8DDF, ground #F1F3F8); Light/Dark tokens in `core/src/brand.ts`. Owl in empty states. Plain words, no jargon on primary screens. Terminal banner/colours: only a one-line text banner constant exists (`BANNER`); a styled banner with the mark is not built.
 
+## 9b. Product modules (owner order 2026-11-23: one extension, one GitHub App, one Action, modules per product)
+
+Docs table of what each module does and never does: docs/modules.md. Rules by module, with their ids, live in packages/checks/src/modules.ts and tools.ts; every rule has a test with a good and a bad fixture.
+- Facts used (sources read 2026-11-23): Gully Pay webhook format from gull-pay docs/webhooks and dev-portal.service.ts (`X-GullyPay-Timestamped-Signature: t=<unix>,v1=<HMAC-SHA256 of "t.rawBody">`, 5 minute tolerance, `X-GullyPay-Event-Id` for dedupe); Swoop postback headers from gully-offerwall docs/pay-per-action.md (`X-Gully-Signature` = hex HMAC-SHA256(secret, `timestamp.nonce.rawBody`), 300 s window, nonce never reused, `X-Gully-Event-Id`); fee rules and the keyless RPC URL pattern from CLAUDE.md; hook permission bitmap bit order from the Pancake Infinity CL hook layout (afterSwap = bit 7 = 0x0080, as the Swoop conversion hook).
+- Ported, not imported: the airdrop validator (500 recipients, exact decimals, duplicates) mirrors gully-core-sdk branch feat/airdrop-product-limit, which is not on npm; switch to `parseAirdropCsv`/`checkAirdropList` when 0.3.2 is published.
+- NOT verified: the Transaction Builder JSON shape is from memory of the Safe Transaction Builder export (version, chainId as string, meta, transactions[to,value,data]), not from a live export: import a real file once. Dev API snippet parameters follow the dev-api lane's notes, not docs.gullyrpc.xyz. kre8 embed snippet uses a placeholder path. Swoop CSP/sandbox rules assume the unit is served from swoopads.xyz in a sandboxed frame (per the tag docs); the SRI hash is never hard-coded: it must be copied from docs.swoopads.xyz/tag. Rules are text patterns: they miss code built dynamically and can flag harmless lines (use a `gully-allow` comment).
+- Never echoes a secret: the secrets and rpc rules report file and line only (tested against comments, SARIF and markdown).
+
 ## 10. Owner steps (all)
 
 1. Create the repo `gully-labs/gully-devtools` (private) and push this folder.
@@ -82,6 +92,12 @@ Kit marks and owl files are copied byte-identical (`packages/assets/brand/SHA256
 5. Tauri signing key; Windows code-signing certificate; Apple Developer account; update host.
 6. Gully ID: device grant + client `gully-devtools`. Credits lane: confirm the balance API.
 7. Counsel: wording of explanations ("information only"), PR comment text, the ask-before-send disclosure and the redaction claim, children/regions.
+
+Added for the modules:
+8. GitHub App registration (Settings > Developer settings): name, webhook URL, webhook secret, private key; permissions Contents read, Pull requests write, Metadata read; event pull_request only; install on chosen repos; host the handler (gully box container, localhost behind Caddy). Repos opt in with `.github/gully-review.json` on the default branch.
+9. GitHub Action: create the repo `gully-labs/gully-check`, copy `action/` (with the built `dist/index.js`) to its root, tag `v1`, and (optional) list it on the GitHub Marketplace (needs the account's Marketplace terms, a unique action name, branding and a README). Pin by commit SHA in your own workflows.
+10. VS Marketplace + Open VSX publisher accounts (publisher `gully-labs`), tokens, square icon (see section 6).
+11. Counsel: the wording of findings and comments ("information only", "not an audit"), the claim-softening rule, crypto-related guidance in snippets (fees, hooks, airdrops), and the privacy statement for the App (it reads changed files through the GitHub API and stores none).
 
 ## 11. Unverified summary
 

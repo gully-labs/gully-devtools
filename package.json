@@ -6,14 +6,15 @@
   "description": "Gully for developers: CLI, editor extension, GitHub App and desktop app. Private monorepo, not published.",
   "workspaces": [
     "packages/core",
+    "packages/checks",
     "packages/cli",
     "packages/vscode",
     "packages/github-app",
     "packages/desktop"
   ],
   "scripts": {
-    "build": "tsc -b packages/core packages/cli packages/github-app packages/vscode && node scripts/bundle-desktop.mjs",
-    "test": "npm run build && node --test \"packages/core/dist/test/*.test.js\" \"packages/cli/dist/test/*.test.js\" \"packages/github-app/dist/test/*.test.js\" \"packages/vscode/dist/test/*.test.js\"",
+    "build": "tsc -b packages/core packages/checks packages/cli packages/github-app packages/vscode && node scripts/bundle-desktop.mjs && node scripts/bundle-action.mjs",
+    "test": "npm run build && node --test \"packages/checks/dist/test/*.test.js\" \"packages/core/dist/test/*.test.js\" \"packages/cli/dist/test/*.test.js\" \"packages/github-app/dist/test/*.test.js\" \"packages/vscode/dist/test/*.test.js\"",
     "shots": "node scripts/shots.mjs"
   },
   "engines": {

@@ -3,6 +3,8 @@ import {
   ask, AskError, defaultClient, explain, getBalance, startDeviceLogin, pollDeviceLogin, checkCoreIntegration, detectWorkspace, unwrap, INFO_ONLY_LINE,
   type AskTurn, type TokenStore, type Tokens,
 } from "@gullylabs/devtools-core";
+import { MODULES, MODULE_INFO, SNIPPETS as PRODUCT_SNIPPETS, runChecks, checkAirdropCsv, validateSafeBatch, type ModuleId, type Finding } from "@gullylabs/devtools-checks";
+import { moduleSetting, toDiagnosticSeverity, airdropReport, batchReport } from "./modules";
 import { describeSend, explainSelectionPrompt, forgeTestPrompt, functionAtLine, addressAt, SNIPPETS, statusText, type Pending } from "./logic";
 
 /** Tokens live in the editor's SecretStorage (OS keychain). Never in settings, logs or workspace files. */
@@ -25,6 +27,19 @@ export function activate(ctx: vscode.ExtensionContext) {
   const out = vscode.window.createOutputChannel("Gully");
   const cfg = () => vscode.workspace.getConfiguration("gully");
   const history: AskTurn[] = [];
+  const diags = vscode.languages.createDiagnosticCollection("gully");
+  const publish = (findings: Finding[]) => {
+    diags.clear();
+    const by = new Map<string, vscode.Diagnostic[]>();
+    for (const f of findings) {
+      const line = Math.max(0, f.line - 1);
+      const d = new vscode.Diagnostic(new vscode.Range(line, 0, line, 200), `${f.title}. ${f.detail}`, toDiagnosticSeverity(f.severity));
+      d.source = "Gully " + f.module;
+      d.code = f.rule;
+      (by.get(f.path) ?? by.set(f.path, []).get(f.path)!).push(d);
+    }
+    for (const [p, ds] of by) for (const w of vscode.workspace.workspaceFolders ?? []) diags.set(vscode.Uri.joinPath(w.uri, p), ds);
+  };
   let credits: number | null = null;
   let signedIn = false;
 
@@ -119,10 +134,37 @@ export function activate(ctx: vscode.ExtensionContext) {
       await show("Gully Core integration check (local, nothing sent)", [`Project: ${ws.frameworks.join(", ") || "unknown"}`, "", ...r.items.map((i) => `- ${i.status === "ok" ? "OK" : i.status === "missing" ? "Missing" : "Check"}: ${i.label}${i.hint ? `. ${i.hint}` : ""}`)].join("\n"));
     }),
     vscode.commands.registerCommand("gully.insertSnippet", async () => {
-      const pick = await vscode.window.showQuickPick(SNIPPETS.map((s) => ({ label: s.label, detail: s.detail, body: s.body })), { placeHolder: "Insert a Gully integration snippet" });
+      const mods = moduleSetting(cfg().get<string[]>("modules"));
+      const pick = await vscode.window.showQuickPick(
+        PRODUCT_SNIPPETS.filter((x) => x.module === "kre8" || mods.includes(x.module as ModuleId)).map((x) => ({ label: x.label, description: x.module, detail: x.note, body: x.body })),
+        { placeHolder: "Insert a Gully integration snippet" },
+      );
       const ed = vscode.window.activeTextEditor;
       if (pick && ed) await ed.edit((b) => b.insert(ed.selection.active, pick.body));
     }),
+    vscode.commands.registerCommand("gully.runChecks", async () => {
+      const mods = moduleSetting(cfg().get<string[]>("modules"));
+      const found = await vscode.workspace.findFiles("**/*.{sol,ts,tsx,js,jsx,mjs,json,html,vue,py,php}", "**/{node_modules,dist,out,lib,build,.git}/**", 1500);
+      const files = [];
+      for (const u of found) {
+        const text = Buffer.from(await vscode.workspace.fs.readFile(u)).toString("utf8"); // read locally, never sent
+        if (text.length <= 400_000) files.push({ path: vscode.workspace.asRelativePath(u), text });
+      }
+      const findings = runChecks(files, { modules: mods });
+      publish(findings);
+      vscode.window.showInformationMessage(`Gully checks (local, nothing sent): ${findings.length} finding(s). See the Problems panel.`);
+    }),
+    vscode.commands.registerCommand("gully.checkAirdropCsv", async () => {
+      const ed = vscode.window.activeTextEditor;
+      if (!ed) return vscode.window.showInformationMessage("Open the airdrop CSV first.");
+      await show("Airdrop list check (local, nothing sent)", airdropReport(checkAirdropCsv(ed.document.getText())));
+    }),
+    vscode.commands.registerCommand("gully.validateSafeBatch", async () => {
+      const ed = vscode.window.activeTextEditor;
+      if (!ed) return vscode.window.showInformationMessage("Open the Transaction Builder JSON first.");
+      await show("Gully Multisig batch check (local, nothing sent)", batchReport(validateSafeBatch(ed.document.getText())));
+    }),
+    vscode.commands.registerCommand("gully.explainModules", () => show("What each Gully module does", MODULES.map((m) => `### ${MODULE_INFO[m].name}\n${MODULE_INFO[m].does}\n\n**Never:** ${MODULE_INFO[m].never}`).join("\n\n"))),
     vscode.commands.registerCommand("gully.signIn", async () => {
       try {
         const start = await startDeviceLogin();
@@ -158,6 +200,19 @@ export function activate(ctx: vscode.ExtensionContext) {
         const md = new vscode.MarkdownString(`**${t.name ?? "Token"} (${t.symbol ?? "?"})**  \n${t.price ?? "unpriced"} · ${t.marketCap ?? ""} · liquidity ${t.liquidity ?? "?"}${t.thin ? " · Thin" : ""}  \n_Read only. Information, not advice._`);
         return new vscode.Hover(md);
       },
+    }),
+    diags,
+    vscode.workspace.onDidSaveTextDocument((doc) => {
+      if (!cfg().get<boolean>("checks.onSave", true) || doc.uri.scheme !== "file") return;
+      const rel = vscode.workspace.asRelativePath(doc.uri);
+      const found = runChecks([{ path: rel, text: doc.getText() }], { modules: moduleSetting(cfg().get<string[]>("modules")) });
+      diags.set(doc.uri, found.map((f) => {
+        const line = Math.max(0, f.line - 1);
+        const d = new vscode.Diagnostic(new vscode.Range(line, 0, line, 200), `${f.title}. ${f.detail}`, toDiagnosticSeverity(f.severity));
+        d.source = "Gully " + f.module;
+        d.code = f.rule;
+        return d;
+      }));
     }),
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("gully") && void refreshStatus()),
   );

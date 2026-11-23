@@ -103,3 +103,57 @@ test("grouped commands map to handlers; core passes through; doctor, completion,
   assert.equal(await run(["mcp"], h.io, h.deps), 0);
   assert.equal(h.ran[0]![1], "gully-mcp");
 });
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+const tmpdir = () => fs.mkdtempSync(path.join(os.tmpdir(), "gcli-"));
+
+test("check: findings, module filter, SARIF file, fail-on, bad module", async () => {
+  const d = tmpdir();
+  fs.writeFileSync(path.join(d, "a.html"), `<script src="https://cdn.example.com/a.js"></script>`);
+  fs.writeFileSync(path.join(d, "h.ts"), `app.post("/webhooks/gullypay", (req,res)=>{ ok(req.body); })`);
+  let h = harness();
+  const sarif = path.join(d, "o.sarif");
+  assert.equal(await run(["check", d, "--sarif", sarif], h.io, h.deps), 0);
+  assert.match(h.out.join("\n"), /Gully Pay.*does not check a signature/s);
+  assert.equal(JSON.parse(fs.readFileSync(sarif, "utf8")).version, "2.1.0");
+  h = harness();
+  assert.equal(await run(["check", d, "--modules", "web", "--json"], h.io, h.deps), 0);
+  assert.equal(JSON.parse(h.out.join("\n")).summary.total, 1);
+  assert.equal(await run(["check", d, "--modules", "pay", "--fail-on", "look-closely"], harness().io, harness().deps), 1);
+  assert.equal(await run(["check", d, "--modules", "nope"], harness().io, harness().deps), 2);
+  assert.equal(await run(["check", path.join(d, "missing")], harness().io, harness().deps), 2);
+});
+
+test("snippet, modules, airdrop check, multisig check", async () => {
+  let h = harness();
+  assert.equal(await run(["snippet", "rpc"], h.io, h.deps), 0);
+  assert.match(h.out.join("\n"), /rpc\.gullyrpc\.xyz\/gullychain\/evm\/485590/);
+  assert.equal(await run(["snippet", "nope"], harness().io, harness().deps), 2);
+  h = harness();
+  await run(["modules"], h.io, h.deps);
+  assert.match(h.out.join("\n"), /never: Never sends a transaction/);
+  const d = tmpdir();
+  const a = "0x" + "1".repeat(40);
+  fs.writeFileSync(path.join(d, "ok.csv"), `${a},1.5\n`);
+  fs.writeFileSync(path.join(d, "bad.csv"), `${a},1\n${a},2\n`);
+  assert.equal(await run(["airdrop", "check", path.join(d, "ok.csv")], harness().io, harness().deps), 0);
+  h = harness();
+  assert.equal(await run(["airdrop", "check", path.join(d, "bad.csv")], h.io, h.deps), 1);
+  assert.match(h.out.join("\n"), /Duplicate of line 1/);
+  fs.writeFileSync(path.join(d, "b.json"), JSON.stringify({ version: "1.0", chainId: "485590", meta: { name: "x" }, transactions: [{ to: a, value: "0", data: "0xa9059cbb" + "0".repeat(128) }] }));
+  assert.equal(await run(["multisig", "check", path.join(d, "b.json")], harness().io, harness().deps), 0);
+  assert.equal(await run(["airdrop"], harness().io, harness().deps), 2);
+});
+
+test("pay test-webhook posts a signed sample to a local handler only", async () => {
+  const calls: any[] = [];
+  const f = (async (url: string, init: any) => (calls.push({ url, init }), new Response("ok", { status: 200 }))) as unknown as typeof fetch;
+  const h = harness();
+  assert.equal(await run(["pay", "test-webhook", "http://127.0.0.1:3000/hook", "--secret", "whsec_test_only"], h.io, { ...h.deps, fetchImpl: f }), 0);
+  assert.ok(calls[0].init.headers["x-gullypay-timestamped-signature"].startsWith("t="));
+  assert.match(h.out.join("\n"), /accepted the signed sample/);
+  assert.equal(await run(["pay", "test-webhook", "https://example.com/hook", "--secret", "s"], harness().io, { ...h.deps, fetchImpl: f }), 1);
+  assert.equal(calls.length, 1);
+});

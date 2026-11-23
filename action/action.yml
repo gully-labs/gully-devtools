@@ -1,0 +1,38 @@
+name: Gully check
+description: Offline checks for Gully projects (Gully Core, Swoop Ads, RPC, Pay, ID, Multisig). No network by default. Information only, never blocks unless you ask.
+author: Gully Labs
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  modules:
+    description: Comma list of modules (core,swoop,rpc,pay,id,multisig,web,secrets). Default all.
+    required: false
+    default: ""
+  path:
+    description: Folder to check.
+    required: false
+    default: "."
+  sarif-file:
+    description: Where to write SARIF 2.1.0 (upload it with github/codeql-action/upload-sarif).
+    required: false
+    default: gully-check.sarif
+  fail-on:
+    description: "never (default), look-closely, or attention. Only these ever set a failing exit code."
+    required: false
+    default: never
+outputs:
+  total:
+    description: Number of findings.
+    value: ${{ steps.run.outputs.total }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        GULLY_MODULES: ${{ inputs.modules }}
+        GULLY_PATH: ${{ inputs.path }}
+        GULLY_SARIF: ${{ inputs.sarif-file }}
+        GULLY_FAIL_ON: ${{ inputs.fail-on }}
+      run: node "${{ github.action_path }}/dist/index.js"
