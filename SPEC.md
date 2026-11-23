@@ -17,15 +17,7 @@ Status: built and tested locally, NOT published, NOT deployed. Repo: `gully-devt
 
 ## 2. Shared tool layer (contract with the Gully MCP lane)
 
-`gully-mcp` (PROJECTS/gully-mcp) exports `TOOLS`, `runTool(ctx, tool, args)`, `createServer`, `loadConfig`, but no ready-made runner, and it has no `dist` yet. We reuse its tool names and its answer envelope (`{ok, tool, network, source, notes, data|error}`) exactly (`core/src/tools.ts`).
-
-Asked of gully-mcp (one small export; coordinator to relay):
-
-```ts
-export function createRunner(cfg?: Partial<Config>): { call(name: ToolName, args: object): Promise<ToolEnvelope> }
-```
-
-Today: `loadMcpClient()` tries `import("gully-mcp")` and uses `createRunner` if present; otherwise `DirectClient` (own minimal reads: chain list, native balance, transaction, Sourcify source; everything else answers `not_available` with a hint). `FixtureClient` serves tests and `--offline` with obvious placeholder addresses. When gully-mcp publishes recorded fixtures, replace `core/src/fixtures.ts` with them. Unverified: that every `data` shape in `fixtures.ts` matches gully-mcp's real answers.
+`gully-mcp` (gully-labs/gully-mcp, commit c6b4752, private) exports `createRunner(cfg?, { fetch? })` returning `{ call(name, args?), tools }`. `call` answers an MCP result (`{content:[{type:'text', text}], isError?}`); the text is the envelope `{ok, tool, network, source, notes, data}`, or `{ok:false, tool, error:{code, message, hint?}}` (bad input = `bad_input`), or a `{truncated:true, note, preview}` notice. `core/src/clients.ts` `loadMcpClient()` loads it with a real dynamic import (works from our CommonJS output), parses the text into our `ToolEnvelope` (`envelopeFromMcpResult`, truncation = `too_large`) and falls back to `DirectClient`, then to `FixtureClient` with `--offline`. gully-mcp is an OPTIONAL peer dependency of the core (private repo, not on npm: install it from the git URL or a local built copy, e.g. `npm i --no-save ../gully-mcp`; it needs `npm run build` first because `dist` is not committed). Verified: a test loads the real built gully-mcp (set `GULLY_MCP_PATH` to its `dist/index.js` file URL) with a fake fetch: `chain_info` ok, bad address = `bad_input`. Fixtures were corrected to the real shapes: `get_gully_core_addresses` = `{chains:[{chainId, network, contracts}]}`, `search_docs` results carry `description` + `slug` (not `snippet`). Still unchecked: fixture shapes of tools other than chain_info, get_gully_core_addresses and search_docs against live answers.
 
 ## 3. CLI decision (coordinator, 2026-11-23)
 
@@ -36,11 +28,15 @@ Today: `loadMcpClient()` tries `import("gully-mcp")` and uses `createRunner` if 
 - **Gully Core CLI branding/upgrade (work item, not done here):** `@gullylabs/core-cli` 0.3.1 keeps bins `core-cli`, `gullycore`, `create-gully-core-hook`; add under `gully core`: `launch`, `locks`, `airdrop` (500 holders + CSV + snapshot via the SDK's `parseAirdropCsv`/`buildAirdrop`), `fees`, `verify`, hook scaffolding, simulate-before-send, `--json`, and the same Gully banner/colours/plain words. Needs a change in gully-labs/gully-core-sdk (public repo, owner 2FA to publish). The umbrella wraps it without code changes, so the upgrade lands in `gully core` automatically.
 - **Package reservation (owner 2FA, publish a 0.0.1 placeholder with a README pointing to the real package):** `@gullylabs/cli` (publish the real 0.1.0 instead), `@gullylabs/ai`, `@gullylabs/mcp`, `@gullylabs/credits`, `gully-cli`, `create-gully-app`, `gullyai`. All free (404) on 2026-11-23 per the coordinator; re-check before publishing. Also reserve on Open VSX / VS Marketplace: publisher `gully-labs`, extension `gully-dev-copilot`.
 
-## 4. Sign-in and credits (assumptions, UNVERIFIED)
+## 4. Sign-in and credits
 
-- Sign-in: OAuth 2.0 Device Authorization Grant (RFC 8628) against Gully ID (Ory Hydra). Assumed paths `https://gullyid.xyz/oauth2/device/auth` and `/oauth2/token`. Owner/Gully ID lane must (a) enable the device grant on Hydra, (b) register public client `gully-devtools` with scopes `openid offline_access ask credits:read`, (c) host the user-code page. Refresh-token use is not implemented yet (the tools ask the person to sign in again).
-- Credits: `GET https://api.gullylabs.xyz/api/credits/balance` returning `{credits, usd?, plan?}` is an ASSUMED shape (credits lane design folder did not exist yet). Change `CREDITS_ENDPOINT`/`parseBalance` in `core/src/credits.ts`. Show cost before heavy jobs: only a text helper exists, no job runner.
-- Gully AI: `POST https://api.gullylabs.xyz/api/ask` with header `X-Requested-With: gully` and `{question, history}` is read from website/server/ask.mjs. We additionally send `client` and `system`; the server may ignore them. The server's own limits and key apply. Streaming is not used.
+- Credits (ALIGNED, gully-rpc PR #65, flags off): `GET {credits api}/v1/me/balance` with a Gully ID bearer answers `{sub, parts:{paid, plan, promo}, total}` in integer micro-USD; credits are prepaid USD and never expire (spec `gully-rpc/credits/docs/SPEC.md`). `core/src/credits.ts` parses exactly that and prints "$12.00 in credits (paid, plan, promo). Credits never expire."; the editor chip reads "Gully ID | $12.00" (not a credit count). Errors are `{error, code}`; 401/403 = sign in again. The product-side `@gullylabs/credits` client (reserve/commit with a product token) is server-only and is NOT used by developer tools.
+- STILL ASSUMED (not confirmed by any live service):
+  1. Credits public host `https://credits.gullylabs.xyz` (from the chip docs; the service is not deployed).
+  2. That the Gully ID access token the device flow returns is accepted by the credits service's userinfo check (`GULLY_ID_USERINFO_URL`, itself assumed `{sub}`).
+  3. Device grant: `https://gullyid.xyz/oauth2/device/auth` and `/oauth2/token`; Hydra must have the device grant enabled; public client `gully-devtools` with scopes `openid offline_access ask credits:read` must be registered; a user-code page must exist. Refresh-token use is not implemented (people sign in again).
+  4. Gully AI `POST https://api.gullylabs.xyz/api/ask`: header `X-Requested-With: gully` and `{question, history}` are read from website/server/ask.mjs; the extra `client` and `system` fields we send are unconfirmed and may be ignored, and the web Ask route may not accept a Gully ID bearer yet (it gives anonymous limits). No credits are charged by Ask today.
+  5. Cost-before-run: only text helpers exist; no job runner quotes or reserves credits (needs the product-token path through a Gully server).
 
 ## 5. Safety rules implemented (and tested)
 

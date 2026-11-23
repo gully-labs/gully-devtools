@@ -49,12 +49,12 @@ export const FIXTURES: Partial<Record<ToolName, (args: Record<string, unknown>) 
       { type: "function", name: "setFeeBps", stateMutability: "nonpayable", inputs: [{ name: "bps", type: "uint16" }], outputs: [] },
     ],
   }),
-  get_gully_core_addresses: () => ({ chainId: 485590, note: "fixture", contracts: { FeeController: SAMPLE_CONTRACT } }),
-  search_docs: (a) => ({
-    query: a.query,
+  // shapes below match gully-mcp c6b4752 (checked 2026-11-23): chains[] with contracts map; results[] with description + slug
+  get_gully_core_addresses: () => ({ chains: [{ chainId: 485590, network: "Gully Chain Testnet", contracts: { FeeController: SAMPLE_CONTRACT } }] }),
+  search_docs: () => ({
     results: [
-      { title: "Gully Core fees", url: "https://docs.gullycore.xyz/fees", snippet: "Builders pay 0.30% on pools they create. The core caps fees at 0.40%." },
-      { title: "Create a Gully Core app", url: "https://docs.gullycore.xyz/create-app", snippet: "npx @gullylabs/create-core-app" },
+      { title: "Fees", description: "What Gully charges outside builders on Gully Core: a flat 0.30% of every trade.", url: "https://docs.gullycore.xyz/fees/", slug: "fees" },
+      { title: "Create a Gully Core app", description: "npx @gullylabs/create-core-app", url: "https://docs.gullycore.xyz/create-app/", slug: "create-app" },
     ],
   }),
   resolve_name: () => ({ name: "sample.gully", address: SAMPLE_TOKEN }),

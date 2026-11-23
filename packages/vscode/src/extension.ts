@@ -35,7 +35,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     signedIn = !!t && t.expiresAt > Date.now();
     if (signedIn) {
       try {
-        credits = (await getBalance(t!.accessToken)).credits;
+        credits = (await getBalance(t!.accessToken)).usd;
       } catch {
         credits = null;
       }

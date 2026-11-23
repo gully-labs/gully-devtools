@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detect, findAddresses, selectorOf, parseSolidity, diffSources, renderReport, softenClaims, ask, AskError, FixtureClient, gatherFacts, detectWorkspace, checkCoreIntegration, startDeviceLogin, pollDeviceLogin, getBalance, CreditsError, SAMPLE_TX, SAMPLE_CONTRACT, MemoryTokenStore, currentToken, untrustedBlock, buildQuestion, explain } from "../src";
+import { detect, findAddresses, selectorOf, parseSolidity, diffSources, renderReport, softenClaims, ask, AskError, FixtureClient, gatherFacts, detectWorkspace, checkCoreIntegration, startDeviceLogin, pollDeviceLogin, getBalance, formatCredits, envelopeFromMcpResult, loadMcpClient, CreditsError, SAMPLE_TX, SAMPLE_CONTRACT, MemoryTokenStore, currentToken, untrustedBlock, buildQuestion, explain } from "../src";
 
 test("selectorOf matches the well-known transfer selector", () => {
   assert.equal(selectorOf("transfer(address,uint256)"), "0xa9059cbb");
@@ -159,8 +159,9 @@ test("device login polls through pending and slow_down, then returns tokens", as
 
 test("credits require sign-in and parse the balance", async () => {
   await assert.rejects(getBalance(undefined), (e: CreditsError) => e.code === "signed_out");
-  const b = await getBalance("t", okFetch({ credits: 1200, usd: 12 }));
-  assert.deepEqual(b, { credits: 1200, usd: 12, plan: null });
+  const b = await getBalance("t", okFetch({ sub: "s", parts: { paid: 10_000_000, plan: 2_000_000, promo: 0 }, total: 12_000_000 }));
+  assert.deepEqual(b, { totalMicro: 12_000_000, paidMicro: 10_000_000, planMicro: 2_000_000, promoMicro: 0, usd: 12, entitlements: null });
+  assert.match(formatCredits(b), /^\$12\.00 in credits \(paid \$10\.00, plan \$2\.00, promo \$0\.00\)\. Credits never expire\.$/);
 });
 
 import { redactSecrets } from "../src";
@@ -173,4 +174,29 @@ test("redactSecrets removes keys, assignments, bearer tokens and seed-like lines
   assert.match(r.text, /possible seed phrase/);
   assert.ok((r.removed["private key"] ?? 0) >= 1);
   assert.match(r.text, /see tx 0x1{64} in the explorer/);
+});
+
+test("envelopeFromMcpResult parses gully-mcp results: ok, error, truncation, garbage", () => {
+  const wrap = (o: unknown, isError = false) => ({ content: [{ type: "text", text: JSON.stringify(o) }], isError });
+  const ok = envelopeFromMcpResult("chain_info", wrap({ ok: true, tool: "chain_info", source: "s", notes: ["n"], data: { chains: [] } }));
+  assert.deepEqual([ok.ok, ok.source, ok.data], [true, "s", { chains: [] }]);
+  const bad = envelopeFromMcpResult("get_token", wrap({ ok: false, tool: "get_token", error: { code: "bad_input", message: "x" } }, true));
+  assert.deepEqual([bad.ok, bad.error?.code], [false, "bad_input"]);
+  assert.equal(envelopeFromMcpResult("t", wrap({ truncated: true, note: "big", preview: "..." })).error?.code, "too_large");
+  assert.equal(envelopeFromMcpResult("t", { content: [{ type: "text", text: "not json" }] }).ok, false);
+});
+
+test("loadMcpClient returns null when the module is absent", async () => {
+  assert.equal(await loadMcpClient("gully-mcp-does-not-exist"), null);
+});
+
+test("loadMcpClient talks to the real gully-mcp when GULLY_MCP_PATH points at a built copy", { skip: !process.env.GULLY_MCP_PATH }, async () => {
+  const fake = (async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x10" }))) as unknown as typeof fetch;
+  const c = await loadMcpClient(process.env.GULLY_MCP_PATH!, { fetch: fake });
+  assert.ok(c && c.kind === "mcp-library");
+  const info = await c!.call("chain_info", {});
+  assert.equal(info.ok, true);
+  const bad = await c!.call("get_balance", { chainId: 485590, address: "nope" });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.error?.code, "bad_input");
 });

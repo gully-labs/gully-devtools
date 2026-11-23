@@ -47,7 +47,7 @@ test("addressAt only matches inside the address", () => {
 
 test("status chip text and snippets", () => {
   assert.equal(statusText(null, false), "Gully ID | Sign in");
-  assert.equal(statusText(1200, true), "Gully ID | 1,200 credits");
+  assert.equal(statusText(12, true), "Gully ID | $12.00");
   assert.ok(SNIPPETS.every((s) => !/0x[0-9a-f]{40}/i.test(s.body)), "snippets must not hard-code addresses");
   assert.ok(SNIPPETS.some((s) => /gullyrpc\.xyz\/gullychain\/evm/.test(s.body)));
 });

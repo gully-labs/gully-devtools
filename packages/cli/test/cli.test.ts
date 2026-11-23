@@ -25,7 +25,7 @@ test("chain, token, docs print pretty and JSON from fixtures", async () => {
   assert.match(h.out.join("\n"), /SAMPLE.*\n.*\$10K MC.*\[Thin\]/);
   h = harness();
   assert.equal(await run(["docs", "fees", "--json"], h.io, h.deps), 0);
-  assert.equal(JSON.parse(h.out.join("\n")).results[0].title, "Gully Core fees");
+  assert.equal(JSON.parse(h.out.join("\n")).results[0].title, "Fees");
 });
 
 test("explain a tx without AI, and with AI failing gracefully", async () => {
@@ -50,14 +50,14 @@ test("ask works, and signed-out maps to exit code 3 with a hint", async () => {
 
 test("login stores tokens, credits then reads them, logout clears", async () => {
   const h = harness();
-  const seq = [{ device_code: "d", user_code: "WXYZ", verification_uri: "https://gullyid.xyz/device", expires_in: 600, interval: 1 }, { access_token: "T", expires_in: 3600 }, { credits: 50, usd: 0.5 }];
+  const seq = [{ device_code: "d", user_code: "WXYZ", verification_uri: "https://gullyid.xyz/device", expires_in: 600, interval: 1 }, { access_token: "T", expires_in: 3600 }, { sub: "s", parts: { paid: 500000, plan: 0, promo: 0 }, total: 500000 }];
   let i = 0;
   const f = (async () => new Response(JSON.stringify(seq[i++]))) as unknown as typeof fetch;
   const deps = { ...h.deps, fetchImpl: f, sleep: async () => {} };
   assert.equal(await run(["login"], h.io, deps), 0);
   assert.match(h.out.join("\n"), /code is WXYZ/);
   assert.equal(await run(["credits"], h.io, deps), 0);
-  assert.match(h.out.join("\n"), /50 credits \(about \$0\.50\)/);
+  assert.match(h.out.join("\n"), /\$0\.50 in credits \(paid \$0\.50.*never expire/);
   assert.equal(await run(["logout"], h.io, deps), 0);
   assert.equal(await deps.store.load(), null);
 });

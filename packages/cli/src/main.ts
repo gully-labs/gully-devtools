@@ -141,7 +141,7 @@ export async function run(argv: string[], io: IO, deps: Deps = {}): Promise<numb
         if (!q) return io.err("Usage: gully docs <query>"), 2;
         const data: any = unwrap(await client.call("search_docs", { query: q }));
         if (json) io.out(j(data));
-        else for (const r of data.results ?? []) io.out(`${r.title}\n  ${r.url}\n  ${r.snippet ?? ""}`);
+        else for (const r of data.results ?? []) io.out(`${r.title}\n  ${r.url}\n  ${r.description ?? r.snippet ?? ""}`);
         return 0;
       }
       case "doctor": {

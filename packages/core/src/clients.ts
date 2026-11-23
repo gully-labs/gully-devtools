@@ -14,19 +14,36 @@ export class FixtureClient implements ToolClient {
 }
 
 /**
- * Adapter over the gully-mcp library. Contract asked of gully-mcp (see SPEC.md section 2):
- *   export function createRunner(cfg?): { call(name, args): Promise<ToolEnvelope> }
- * Until gully-mcp exports it, loadMcpClient() returns null and callers fall back to DirectClient.
+ * Adapter over the gully-mcp library: `createRunner(cfg?, {fetch?})` returns `{ call(name, args?), tools }` (gully-mcp c6b4752).
+ * call() answers an MCP result: `{content:[{type:"text", text: JSON}], isError?}`; the text is the envelope
+ * `{ok, tool, network, source, notes, data}` or `{ok:false, tool, error:{code, message, hint?}}`, or a truncation notice
+ * `{truncated:true, note, preview}` over the size cap. We parse that text into our ToolEnvelope.
  */
-export async function loadMcpClient(moduleName = "gully-mcp"): Promise<ToolClient | null> {
+export function envelopeFromMcpResult(name: string, r: any): ToolEnvelope {
+  const text = r?.content?.find?.((c: any) => c?.type === "text")?.text;
+  let j: any;
   try {
-    const mod: any = await import(/* webpackIgnore: true */ moduleName);
+    j = JSON.parse(String(text));
+  } catch {
+    return fail(name, "upstream_error", "The tool layer sent an unreadable answer.");
+  }
+  if (j?.truncated) return fail(name, "too_large", String(j.note ?? "Result too large."), "Ask for a smaller range or limit.");
+  if (r?.isError || j?.ok === false) return fail(name, String(j?.error?.code ?? "upstream_error"), String(j?.error?.message ?? "The tool failed.").slice(0, 400), j?.error?.hint);
+  return { ok: true, tool: name, network: j.network, source: j.source, notes: j.notes, data: j.data };
+}
+
+// A real dynamic import even when this file is compiled to CommonJS (gully-mcp is ESM-only).
+const dynImport = new Function("m", "return import(m)") as (m: string) => Promise<any>;
+
+export async function loadMcpClient(moduleName = "gully-mcp", opts: { fetch?: typeof fetch } = {}): Promise<ToolClient | null> {
+  try {
+    const mod: any = await dynImport(moduleName);
     if (typeof mod.createRunner !== "function") return null;
-    const runner = mod.createRunner();
+    const runner = mod.createRunner(undefined, opts.fetch ? { fetch: opts.fetch } : {});
     return {
       kind: "mcp-library",
-      async call(name, args) {
-        return (await runner.call(name, args ?? {})) as ToolEnvelope<any>;
+      async call<T>(name: ToolName, args?: Record<string, unknown>) {
+        return envelopeFromMcpResult(name, await runner.call(name, args ?? {})) as ToolEnvelope<T>;
       },
     };
   } catch {

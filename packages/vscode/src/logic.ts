@@ -102,7 +102,7 @@ export const SNIPPETS: { label: string; detail: string; body: string }[] = [
   },
 ];
 
-export function statusText(credits: number | null, signedIn: boolean): string {
+export function statusText(usd: number | null, signedIn: boolean): string {
   if (!signedIn) return "Gully ID | Sign in";
-  return credits === null ? "Gully ID" : `Gully ID | ${credits.toLocaleString("en-US")} credits`;
+  return usd === null ? "Gully ID" : `Gully ID | $${usd.toFixed(2)}`;
 }
