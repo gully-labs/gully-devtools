@@ -1,7 +1,7 @@
 {
   "name": "@gullylabs/cli",
   "version": "0.1.0",
-  "description": "gully: ask Gully AI, explain transactions and contracts, read tokens and chains, start a Gully Core app.",
+  "description": "gully: ask Zayden (Gully AI), explain transactions and contracts, read tokens and chains, start a Gully Core app.",
   "license": "MIT",
   "bin": {
     "gully": "dist/src/bin.js"

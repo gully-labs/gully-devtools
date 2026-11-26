@@ -10,7 +10,7 @@
     return e;
   };
   const header = el("div", "hd");
-  header.append(el("strong", null, "Gully Dev Copilot"));
+  header.append(el("strong", null, "Zayden · Gully Dev Copilot"));
   const log = el("div", "log");
   const empty = el("div", "empty");
   const img = el("img");
@@ -59,7 +59,7 @@
     if (m.type === "answer") {
       btn.disabled = false;
       btn.textContent = "Send";
-      add("bot", m.text || "Not sent, or Gully AI could not answer. Try again.");
+      add("bot", m.text || "Not sent, or Zayden could not answer. Try again.");
     }
     if (m.type === "selection") ctxText.textContent = m.info ? "Include " + m.info.file + " (" + m.info.chars.toLocaleString() + " characters)" : "Nothing selected";
   });

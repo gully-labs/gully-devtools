@@ -24,7 +24,7 @@ export const HELP = `gully ${VERSION}: Gully for developers
 
 Usage: gully <group> <command> [options]      (zero install: npx @gullylabs/cli)
 
-  ai ask <question...>      Ask Gully AI (docs, contracts, Gully Core)
+  ai ask <question...>      Ask Zayden, the Gully AI assistant (docs, contracts, Gully Core)
   ai explain <tx|address|-> Explain a transaction, contract address, ABI or Solidity (- reads stdin)
   ai credits                Show your Gully credits
   core <args...>            Gully Core: runs @gullylabs/core-cli (swap, pool, liquidity, fees, chain)

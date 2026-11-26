@@ -67,7 +67,7 @@ async function send() {
   if (!v) return;
   add("user", v);
   q.value = "";
-  if (demo && !params.has("live")) return add("bot", "Demo mode: no question was sent. In the installed app this goes to Gully AI.");
+  if (demo && !params.has("live")) return add("bot", "Demo mode: no question was sent. In the installed app this goes to Zayden, the Gully AI assistant.");
   try {
     const r = await ask({ question: v });
     add("bot", r.answer + (r.citations.length ? "\n\n" + r.citations.map((c) => `[${c.n}] ${c.title} ${c.url}`).join("\n") : ""));

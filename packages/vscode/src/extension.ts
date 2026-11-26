@@ -56,7 +56,7 @@ export function activate(ctx: vscode.ExtensionContext) {
       }
     } else credits = null;
     status.text = `$(account) ${statusText(credits, signedIn)}`;
-    status.tooltip = signedIn ? "Gully Dev Copilot: your credits. Click to open the chat." : "Sign in with Gully ID to use Gully Dev Copilot.";
+    status.tooltip = signedIn ? "Gully Dev Copilot (Zayden): your credits. Click to open the chat." : "Sign in with Gully ID to use Gully Dev Copilot (Zayden).";
     status.show();
   };
 
@@ -217,7 +217,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration("gully") && void refreshStatus()),
   );
   void refreshStatus();
-  out.appendLine("Gully Dev Copilot ready. Nothing is sent until you press Send.");
+  out.appendLine("Gully Dev Copilot ready: Zayden, the Gully AI assistant. Nothing is sent until you press Send.");
 }
 export function deactivate() {}
 
