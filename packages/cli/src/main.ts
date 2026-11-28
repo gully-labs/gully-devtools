@@ -214,7 +214,7 @@ ${x.body}`);
         return checks.every((c) => c[1]) ? 0 : 1;
       }
       case "mcp":
-        return await io.run(process.platform === "win32" ? "npx.cmd" : "npx", ["gully-mcp"]);
+        return await io.run(process.platform === "win32" ? "npx.cmd" : "npx", ["-y", "@gullylabs/mcp"]);
       case "completion": {
         const sh = rest[0];
         const c = completion(sh ?? "");

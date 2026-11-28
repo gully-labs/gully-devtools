@@ -35,7 +35,7 @@ export function envelopeFromMcpResult(name: string, r: any): ToolEnvelope {
 // A real dynamic import even when this file is compiled to CommonJS (gully-mcp is ESM-only).
 const dynImport = new Function("m", "return import(m)") as (m: string) => Promise<any>;
 
-export async function loadMcpClient(moduleName = "gully-mcp", opts: { fetch?: typeof fetch } = {}): Promise<ToolClient | null> {
+export async function loadMcpClient(moduleName = "@gullylabs/mcp", opts: { fetch?: typeof fetch } = {}): Promise<ToolClient | null> {
   try {
     const mod: any = await dynImport(moduleName);
     if (typeof mod.createRunner !== "function") return null;
@@ -111,7 +111,7 @@ export class DirectClient implements ToolClient {
           return { ok: true, tool: name, network: { chainId }, source: "verify.gullychain.xyz", data: r as T };
         }
         default:
-          return fail(name, "not_available", `${name} needs the gully-mcp tool layer.`, "Install gully-mcp next to this tool, or use the hosted Gully AI.") as ToolEnvelope<T>;
+          return fail(name, "not_available", `${name} needs the gully-mcp tool layer.`, "Install @gullylabs/mcp next to this tool, or use the hosted Gully AI.") as ToolEnvelope<T>;
       }
     } catch (e) {
       return fail(name, "upstream_error", `Could not read it: ${String((e as Error).message).slice(0, 120)}`, "Check the network and the chain id.") as ToolEnvelope<T>;

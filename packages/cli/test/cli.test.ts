@@ -101,7 +101,7 @@ test("grouped commands map to handlers; core passes through; doctor, completion,
   assert.equal(await run(["pay"], harness().io, harness().deps), 2);
   h = harness();
   assert.equal(await run(["mcp"], h.io, h.deps), 0);
-  assert.equal(h.ran[0]![1], "gully-mcp");
+  assert.deepEqual(h.ran[0]!.slice(1), ["-y", "@gullylabs/mcp"]);
 });
 
 import fs from "node:fs";

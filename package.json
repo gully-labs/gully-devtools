@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Gully for developers: CLI, editor extension, GitHub App and desktop app. Private monorepo, not published.",
+  "description": "Gully for developers: CLI, editor extension, GitHub App and desktop app. Monorepo; packages publish under @gullylabs.",
   "workspaces": [
     "packages/core",
     "packages/checks",
