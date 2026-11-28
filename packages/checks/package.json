@@ -5,7 +5,28 @@
   "license": "MIT",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
-  "files": ["dist/src", "README.md", "LICENSE"],
-  "dependencies": { "@gullylabs/devtools-core": "0.1.0" },
-  "engines": { "node": ">=20" }
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@gullylabs/devtools-core": "0.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Gully Labs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gully-labs/gully-devtools.git",
+    "directory": "packages/checks"
+  },
+  "homepage": "https://github.com/gully-labs/gully-devtools/tree/master/packages/checks#readme",
+  "bugs": {
+    "url": "https://github.com/gully-labs/gully-devtools/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
