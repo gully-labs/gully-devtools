@@ -4,6 +4,16 @@
   "description": "Explain contracts and transactions, draft Foundry tests and check your Gully Core integration. Nothing leaves your machine until you press Send.",
   "version": "0.1.0",
   "publisher": "gully-labs",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#05090D",
+    "theme": "dark"
+  },
+  "homepage": "https://gullyai.xyz",
+  "bugs": {
+    "url": "https://github.com/gully-labs/gully-devtools/issues"
+  },
+  "qna": "https://github.com/gully-labs/gully-devtools/issues",
   "license": "MIT",
   "engines": {
     "vscode": "^1.100.0"

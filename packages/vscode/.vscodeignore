@@ -2,5 +2,6 @@ src/**
 test/**
 dist/**
 tsconfig.json
-*.vsix
+**/*.map
+**/*.ts
 node_modules/**

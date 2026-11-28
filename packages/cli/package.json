@@ -23,5 +23,13 @@
     "type": "git",
     "url": "git+https://github.com/gully-labs/gully-devtools.git",
     "directory": "packages/cli"
+  },
+  "author": "Gully Labs",
+  "homepage": "https://github.com/gully-labs/gully-devtools/tree/master/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/gully-labs/gully-devtools/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
