@@ -58,7 +58,7 @@ export function renderMarkdown(findings: Finding[], opts: { title?: string; max?
 }
 
 /** SARIF 2.1.0 for GitHub code scanning. Levels: look-closely = warning, attention = warning, info = note (never "error": we never block). */
-export function toSarif(findings: Finding[], version = "0.1.0") {
+export function toSarif(findings: Finding[], version = "0.1.1") {
   const rules = [...new Map(findings.map((f) => [f.rule, f])).values()].map((f) => ({ id: f.rule, shortDescription: { text: f.title.slice(0, 120) }, helpUri: "https://docs.gullychain.xyz/", properties: { module: f.module } }));
   return {
     $schema: "https://json.schemastore.org/sarif-2.1.0.json",

@@ -55,7 +55,7 @@ export async function ask(input: AskInput, opts: AskOptions = {}): Promise<AskRe
       headers: {
         "content-type": "application/json",
         "x-requested-with": "gully", // required by the Ask API (website/server/ask.mjs)
-        "user-agent": opts.userAgent ?? "gully-devtools/0.1.0",
+        "user-agent": opts.userAgent ?? "gully-devtools/0.1.1",
         ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
       },
       body: JSON.stringify({ question: buildQuestion(input), history: (input.history ?? []).slice(-4), client: "devtools", system: SYSTEM_PROMPT }),

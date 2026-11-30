@@ -105,7 +105,7 @@ export const swoopRules: Rule[] = [
     for (const t of tags) {
       if (lineIsAllowed(f.text, t.index!)) continue;
       const src = t[1]!;
-      if (/\/t\.js(\?|$)/.test(src)) out.push(mk("swoop", "swoop.tag-unpinned", "attention", f, t.index!, "Swoop tag loads the floating latest file", "Use the pinned file (https://swoopads.xyz/t/1.0.0.js) with its SRI hash from docs.swoopads.xyz/tag."));
+      if (/\/t\.js(\?|$)/.test(src)) out.push(mk("swoop", "swoop.tag-unpinned", "attention", f, t.index!, "Swoop tag loads the floating latest file", "Use the pinned file (https://swoopads.xyz/t/1.1.0.js) with its SRI hash from docs.swoopads.xyz/tag."));
       if (!/\bintegrity\s*=/i.test(t[0]) || !/\bcrossorigin\b/i.test(t[0])) out.push(mk("swoop", "swoop.tag-no-sri", "attention", f, t.index!, "Swoop tag has no integrity and crossorigin attributes", "Copy the exact tag from docs.swoopads.xyz/tag, with integrity (sha384) and crossorigin=\"anonymous\"."));
       if (SWOOP_DENY.test(f.path) && !isTest(f.path)) out.push(mk("swoop", "swoop.deny-page", "look-closely", f, t.index!, "Sponsor unit on a money or sign-in page", "Spots never go on checkout, claim, swap, wallet or sign-in pages. Remove the unit from this page."));
     }
@@ -199,7 +199,7 @@ export const idRules: Rule[] = [
   (f) => {
     const out: Finding[] = [];
     for (const m of f.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["'](https?:\/\/gullyid\.xyz\/sdk(?:\/v1)?\.js[^"']*)["'][^>]*>/gi)) {
-      if (!/[?&]v=\d|\/v\d+\.\d+\.\d+\.js/.test(m[1]!)) out.push(mk("id", "id.sdk-floating", "attention", f, m.index!, "Gully ID SDK loads a floating file", "Pin a version (https://gullyid.xyz/sdk/v1.7.2.js) and add integrity: the floating file can be cached for hours and changes under you."));
+      if (!/[?&]v=\d|\/v\d+\.\d+\.\d+\.js/.test(m[1]!)) out.push(mk("id", "id.sdk-floating", "attention", f, m.index!, "Gully ID SDK loads a floating file", "Pin a version (https://gullyid.xyz/sdk/v1.10.0.js) and add integrity: the floating file can be cached for hours and changes under you."));
     }
     for (const m of f.text.matchAll(/redirect_?uri["']?\s*[:=]\s*["'`]([^"'`]+)["'`]/gi)) {
       const u = m[1]!;

@@ -1,6 +1,6 @@
 {
   "name": "@gullylabs/devtools-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shared layer for Gully developer tools: tool client (gully-mcp contract), Gully AI client, Solidity diff analysis, auth and credits.",
   "license": "MIT",
   "main": "dist/src/index.js",
@@ -14,10 +14,10 @@
     "@noble/hashes": "^1.8.0"
   },
   "peerDependencies": {
-    "gully-mcp": ">=0.1.0"
+    "@gullylabs/mcp": ">=0.1.1"
   },
   "peerDependenciesMeta": {
-    "gully-mcp": {
+    "@gullylabs/mcp": {
       "optional": true
     }
   },
