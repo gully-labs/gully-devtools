@@ -1,6 +1,6 @@
 {
   "name": "@gullylabs/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "gully: ask Zayden (Gully AI), explain transactions and contracts, read tokens and chains, start a Gully Core app.",
   "license": "MIT",
   "bin": {
@@ -13,8 +13,8 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@gullylabs/devtools-core": "0.1.0",
-    "@gullylabs/devtools-checks": "0.1.0"
+    "@gullylabs/devtools-core": "0.1.1",
+    "@gullylabs/devtools-checks": "0.1.1"
   },
   "engines": {
     "node": ">=20"

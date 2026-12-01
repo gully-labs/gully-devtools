@@ -9,6 +9,10 @@ const KEY = "0x" + "ab".repeat(32);
 test("every module has info text with a 'never' line; snippets cover the module list and hold no real address", () => {
   for (const m of MODULES) assert.ok(MODULE_INFO[m].does && MODULE_INFO[m].never, m);
   for (const m of ["core", "swoop", "rpc", "pay", "id", "kre8", "multisig"]) assert.ok(snippetsFor(m).length > 0, m);
+  // current facts: no retired hosts, names or versions in any snippet
+  const all = JSON.stringify(snippetsFor());
+  assert.doesNotMatch(all, /DeepCore|glUSD|GullyAI|gullychain\.xyz\/portal|\/\/rpc\.gullychain\.xyz|\/\/bridge\.gullychain\.xyz|app\.kre8\.fun|t\/1\.0\.0\.js|sdk\/v1\.7/);
+  assert.match(all, /oracle-read-viem/);
   assert.ok(SNIPPETS.every((s) => !/0x(?!0{40})[0-9a-f]{40}/i.test(s.body)));
   assert.ok(SNIPPETS.every((s) => !/\b(sk|gk)_[A-Za-z0-9]{20,}/.test(s.body)));
 });
@@ -49,7 +53,7 @@ test("swoop: tag pinning, SRI, deny pages, CSP, sandbox, utm, link preview, post
   const r = rules([f("site/index.html", html)], ["swoop"]);
   for (const id of ["swoop.tag-unpinned", "swoop.tag-no-sri", "swoop.csp-script", "swoop.sandbox-too-open", "swoop.link-no-utm", "swoop.link-preview"]) assert.ok(r.includes(id), id);
   assert.ok(rules([f("pages/checkout/index.html", html)], ["swoop"]).includes("swoop.deny-page"));
-  const good = `<script src="https://swoopads.xyz/t/1.0.0.js" integrity="sha384-abc" crossorigin="anonymous" async></script>`;
+  const good = `<script src="https://swoopads.xyz/t/1.1.0.js" integrity="sha384-abc" crossorigin="anonymous" async></script>`;
   assert.equal(rules([f("pages/home.html", good)], ["swoop"]).filter((x) => x !== "swoop.link-preview").length, 0);
   const bad = `app.post("/pa", (req,res)=>{ const s = req.headers["x-gully-signature"]; if (s === mac) ok(); });`;
   const b = rules([f("hook.ts", bad)], ["swoop"]);
@@ -81,7 +85,7 @@ test("id: floating SDK, redirect URIs, CSP", () => {
   const html = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'"><script src="https://gullyid.xyz/sdk/v1.js"></script>`;
   const r = rules([f("i.html", html), f("c.ts", `const redirect_uri = "http://app.example.com/cb"; const r2 = { redirectUri: "https://*.x.com" }; redirect_uri: "https://*.x.com"`)], ["id"]);
   for (const id of ["id.sdk-floating", "id.csp", "id.redirect-http", "id.redirect-wildcard"]) assert.ok(r.includes(id), id);
-  assert.equal(rules([f("i.html", `<script src="https://gullyid.xyz/sdk/v1.7.2.js"></script>`)], ["id"]).length, 0);
+  assert.equal(rules([f("i.html", `<script src="https://gullyid.xyz/sdk/v1.10.0.js"></script>`)], ["id"]).length, 0);
   assert.equal(rules([f("c.ts", `const redirect_uri = "http://localhost:3000/cb"`)], ["id"]).length, 0);
 });
 

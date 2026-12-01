@@ -6,7 +6,7 @@
 export const TOOL_NAMES = [
   "chain_info", "get_balance", "get_transaction", "get_logs", "call_contract", "get_contract_source",
   "get_token", "get_token_holders", "get_trades", "get_account_activity", "get_gully_core_addresses",
-  "quote_swap", "resolve_name", "search_docs", "explain_transaction", "security_scan_summary",
+  "get_price_feeds", "quote_swap", "resolve_name", "search_docs", "explain_transaction", "security_scan_summary",
 ] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 

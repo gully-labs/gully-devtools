@@ -11,4 +11,4 @@ export * from "./credits";
 export * from "./workspace";
 export * from "./explain";
 export * from "./brand";
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";

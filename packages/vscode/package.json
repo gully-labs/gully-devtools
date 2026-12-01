@@ -2,7 +2,7 @@
   "name": "gully-dev-copilot",
   "displayName": "Gully Dev Copilot",
   "description": "Explain contracts and transactions, draft Foundry tests and check your Gully Core integration. Nothing leaves your machine until you press Send.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "gully-labs",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -191,8 +191,8 @@
     "package": "npm run bundle && vsce package --no-dependencies"
   },
   "dependencies": {
-    "@gullylabs/devtools-core": "0.1.0",
-    "@gullylabs/devtools-checks": "0.1.0"
+    "@gullylabs/devtools-core": "0.1.1",
+    "@gullylabs/devtools-checks": "0.1.1"
   },
   "devDependencies": {
     "@vscode/vsce": "^3.0.0"

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detect, findAddresses, selectorOf, parseSolidity, diffSources, renderReport, softenClaims, ask, AskError, FixtureClient, gatherFacts, detectWorkspace, checkCoreIntegration, startDeviceLogin, pollDeviceLogin, getBalance, formatCredits, envelopeFromMcpResult, loadMcpClient, CreditsError, SAMPLE_TX, SAMPLE_CONTRACT, MemoryTokenStore, currentToken, untrustedBlock, buildQuestion, explain } from "../src";
+import { FIXTURES, GULLY_CORE_SOLANA_DEVNET, GULLY_ORACLE_TESTNET } from "../src/fixtures";
+import { TOOL_NAMES } from "../src/tools";
 
 test("selectorOf matches the well-known transfer selector", () => {
   assert.equal(selectorOf("transfer(address,uint256)"), "0xa9059cbb");
@@ -199,4 +201,30 @@ test("loadMcpClient talks to the real gully-mcp when GULLY_MCP_PATH points at a 
   const bad = await c!.call("get_balance", { chainId: 485590, address: "nope" });
   assert.equal(bad.ok, false);
   assert.equal(bad.error?.code, "bad_input");
+  // the two public records in the fixtures equal the ones gully-mcp ships
+  const feeds = await c!.call<any>("get_price_feeds", { read: false });
+  assert.equal(feeds.ok, true);
+  assert.deepEqual(Object.fromEntries(feeds.data.feeds.map((f: any) => [f.pair, f.address])), GULLY_ORACLE_TESTNET.feeds);
+  assert.equal(feeds.data.council, GULLY_ORACLE_TESTNET.council);
+  assert.equal(feeds.data.batcher, GULLY_ORACLE_TESTNET.batcher);
+  assert.equal(feeds.data.audited, false);
+  const sol = await c!.call<any>("get_gully_core_addresses", { family: "solana" });
+  assert.equal(sol.ok, true);
+  assert.deepEqual(sol.data.solana[0].programs, GULLY_CORE_SOLANA_DEVNET);
+  assert.equal(sol.data.solana[0].kind, "devnet");
+});
+
+test("tool contract carries get_price_feeds and the fixtures hold the public records", async () => {
+  assert.ok(TOOL_NAMES.includes("get_price_feeds"));
+  assert.equal(TOOL_NAMES.length, 17);
+  const c = new FixtureClient();
+  const feeds = await c.call<any>("get_price_feeds", {});
+  assert.equal(feeds.ok, true);
+  assert.equal(feeds.data.audited, false);
+  assert.equal(feeds.data.feeds.length, 4);
+  assert.equal(feeds.data.feeds[0].address, "0xb55b79B62BA01A40950993bfc8a77bE1E6b31a29");
+  const sol = (FIXTURES.get_gully_core_addresses!({ family: "solana" }) as any).solana[0];
+  assert.equal(sol.audited, false);
+  assert.deepEqual(Object.keys(sol.programs), ["cpSwap", "launch", "lock", "airdrop", "split"]);
+  assert.equal((FIXTURES.get_gully_core_addresses!({ chainId: 485590 }) as any).solana, undefined);
 });
