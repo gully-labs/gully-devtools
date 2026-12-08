@@ -1,7 +1,0 @@
-src/**
-test/**
-dist/**
-tsconfig.json
-**/*.map
-**/*.ts
-node_modules/**
