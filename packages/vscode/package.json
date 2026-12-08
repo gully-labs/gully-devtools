@@ -35,6 +35,13 @@
     "url": "git+https://github.com/gully-labs/gully-devtools.git",
     "directory": "packages/vscode"
   },
+  "files": [
+    "out/extension.js",
+    "media",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "main": "./out/extension.js",
   "activationEvents": [
     "onStartupFinished"
