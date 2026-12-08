@@ -10,7 +10,7 @@ export const SAMPLE_TOKEN = "0x00000000000000000000000000000000000a11ce";
 export const SAMPLE_TX = "0x" + "ab".repeat(32);
 export const SAMPLE_CONTRACT = "0x00000000000000000000000000000000000c0de1";
 
-/** Gully Core on Solana: devnet only, not audited. Source: gullycore.xyz/manifest.json `solana` block (record 0.2.0-devnet). */
+/** Gully Core on Solana: devnet only. Source: gullycore.xyz/manifest.json `solana` block (record 0.2.0-devnet). */
 export const GULLY_CORE_SOLANA_DEVNET = {
   cpSwap: "JBguvgwdAn4RexixPqBu8y4hfMzRZi3hm5y5oisnyEzR",
   launch: "7qWhkFQxe58ojmUSUwDh24rFtjmJdscGnp5AUM37SGNa",
@@ -19,7 +19,7 @@ export const GULLY_CORE_SOLANA_DEVNET = {
   split: "G8R846EdtZszS8b3uWgVSpycovnzCWkXGYiTxY8vy3gp",
 } as const;
 
-/** Gully Oracle (public name Cairn) on Gully Chain Testnet 485590: testnet, not audited, all five signers are Gully Labs' own. */
+/** Gully Oracle (public name Cairn) on Gully Chain Testnet 485590: testnet, all five signers are Gully Labs' own. */
 export const GULLY_ORACLE_TESTNET = {
   council: "0xE8efAE157A8523639C0FCb0147aD86636D36a2df",
   batcher: "0xcd294B4406f76B360f5CEf7765c3bcef095FEF01",

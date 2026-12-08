@@ -3,7 +3,7 @@
 ## 0.1.1
 
 - Snippets follow the current pinned files: Swoop tag 1.1.0 and Gully ID SDK 1.10.0; the kre8 embed points at the testnet host.
-- New snippet: read a Gully Oracle price feed on Gully Chain Testnet (testnet, not audited; the read reverts when the feed is stale or paused).
+- New snippet: read a Gully Oracle price feed on Gully Chain Testnet (testnet; the read reverts when the feed is stale or paused).
 - The tool contract adds `get_price_feeds` (gully-mcp 0.1.1).
 
 ## 0.1.0
