@@ -14,7 +14,7 @@
   ],
   "scripts": {
     "build": "tsc -b packages/core packages/checks packages/cli packages/github-app packages/vscode && node scripts/bundle-desktop.mjs && node scripts/bundle-action.mjs",
-    "test": "npm run build && node --test \"packages/checks/dist/test/*.test.js\" \"packages/core/dist/test/*.test.js\" \"packages/cli/dist/test/*.test.js\" \"packages/github-app/dist/test/*.test.js\" \"packages/vscode/dist/test/*.test.js\"",
+    "test": "npm run build && node scripts/run-tests.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "engines": {
