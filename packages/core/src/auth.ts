@@ -3,17 +3,16 @@ import os from "node:os";
 import path from "node:path";
 
 /**
- * Gully ID sign-in for tools without a browser redirect: OAuth 2.0 Device Authorization Grant (RFC 8628).
- * Gully ID runs on Ory Hydra, which supports the device grant. UNVERIFIED against the live issuer: the endpoints
- * below are the assumed standard paths and the client id `gully-devtools` must be registered by the owner
- * (gully-id clients.json + hydra client, public client, scopes openid offline_access credits:read ask).
+ * Oriden sign-in for tools without a browser redirect: OAuth 2.0 Device Authorization Grant (RFC 8628).
+ * NOT OPEN YET: checked live on 2026-12-22, https://oriden.xyz/oauth2/device/auth answers 401 invalid_client because the
+ * public client `gully-devtools` is not registered. Until it is, no help text or menu offers sign-in.
  */
 export interface DeviceConfig {
   issuer: string;
   clientId: string;
   scope: string;
 }
-export const DEVICE_DEFAULTS: DeviceConfig = { issuer: "https://gullyid.xyz", clientId: "gully-devtools", scope: "openid offline_access ask credits:read" };
+export const DEVICE_DEFAULTS: DeviceConfig = { issuer: "https://oriden.xyz", clientId: "gully-devtools", scope: "openid offline_access ask" };
 
 export interface DeviceStart {
   deviceCode: string;
@@ -37,9 +36,10 @@ export class AuthError extends Error {
 
 export async function startDeviceLogin(cfg: DeviceConfig = DEVICE_DEFAULTS, f: typeof fetch = fetch): Promise<DeviceStart> {
   const r = await f(`${cfg.issuer}/oauth2/device/auth`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: cfg.clientId, scope: cfg.scope }), redirect: "error" }).catch(() => {
-    throw new AuthError("network", "Could not reach Gully ID.");
+    throw new AuthError("network", "Could not reach Oriden.");
   });
-  if (!r.ok) throw new AuthError("upstream", `Gully ID refused the sign-in request (${r.status}).`);
+  if (r.status === 401) throw new AuthError("upstream", "Sign-in for this tool is not open yet. Everything else works without it.");
+  if (!r.ok) throw new AuthError("upstream", `Oriden refused the sign-in request (${r.status}).`);
   const j: any = await r.json();
   return { deviceCode: j.device_code, userCode: j.user_code, verificationUri: j.verification_uri, verificationUriComplete: j.verification_uri_complete, expiresIn: Number(j.expires_in ?? 600), interval: Number(j.interval ?? 5) };
 }
@@ -56,7 +56,7 @@ export async function pollDeviceLogin(start: DeviceStart, cfg: DeviceConfig = DE
       body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: start.deviceCode, client_id: cfg.clientId }),
       redirect: "error",
     }).catch(() => {
-      throw new AuthError("network", "Could not reach Gully ID.");
+      throw new AuthError("network", "Could not reach Oriden.");
     });
     const j: any = await r.json().catch(() => ({}));
     if (r.ok && j.access_token) return { accessToken: j.access_token, refreshToken: j.refresh_token, expiresAt: now() + Number(j.expires_in ?? 3600) * 1000 };
@@ -67,7 +67,7 @@ export async function pollDeviceLogin(start: DeviceStart, cfg: DeviceConfig = DE
     }
     if (j.error === "access_denied") throw new AuthError("denied", "Sign-in was declined.");
     if (j.error === "expired_token") throw new AuthError("expired", "The code expired. Start again.");
-    throw new AuthError("upstream", "Gully ID returned an unexpected answer.");
+    throw new AuthError("upstream", "Oriden returned an unexpected answer.");
   }
   throw new AuthError("expired", "The code expired. Start again.");
 }

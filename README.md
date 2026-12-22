@@ -27,7 +27,7 @@
 
 # gully-devtools
 
-Gully for developers: CLI (`gully`), VS Code / Cursor extension, GitHub App handler, Tauri desktop app. MIT, TypeScript. Packages publish to npm under @gullylabs. Read `SPEC.md` first (owner steps, what is unverified).
+Gully for developers: CLI (`gully`), VS Code / Cursor extension (Zayden Dev Copilot), GitHub App handler, Tauri desktop app. MIT, TypeScript. Read `SPEC.md` first (owner steps, what is unverified).
 
 ## Quick start
 
@@ -39,11 +39,13 @@ npm install && npm run build
 node packages/cli/dist/src/bin.js --help      # the gully command
 ```
 
-Use it with the read-only MCP server [gully-mcp](https://github.com/gully-labs/gully-mcp) and the [Gully Chain docs](https://docs.gullychain.xyz/?utm_source=github&utm_medium=readme&utm_campaign=gully-devtools). Star the repo and follow [@Gully_Labs on X](https://x.com/Gully_Labs) for releases.
+Use it with the read-only [Zayden MCP server](https://docs.askzayden.xyz/mcp/). Star the repo and follow [@askzayden on X](https://x.com/askzayden) for releases.
 
 ## Develop
 
-- `npm install && npm test` builds everything and runs 33 tests.
+- `npm install && npm test` builds everything and runs the tests, including the names gate (`npm run gate`): it fails on a retired product name, host, package or chain.
+- `npm run package` writes the editor `.vsix` and the command line `.tgz`.
+- `npm run live` runs every read command against the live Zayden API.
 - `npm run shots` makes desktop UI screenshots with the laptop's Edge.
 - Packages: `packages/core` (shared layer), `cli`, `vscode`, `github-app`, `desktop`, `assets/brand` (kit files, byte-identical).
-- Docs text for docs.gullychain.xyz / docs.gullyrpc.xyz: `docs/gully-for-developers.md`.
+- Docs text: `docs/gully-for-developers.md`.

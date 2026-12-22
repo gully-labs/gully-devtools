@@ -152,13 +152,13 @@ export const rpcRules: Rule[] = [
   (f) => {
     const out: Finding[] = [];
     if (/\.(lock|min\.js|map)$/.test(f.path)) return out;
-    for (const m of f.text.matchAll(/https?:\/\/rpc\.gullyrpc\.xyz\/([A-Za-z0-9_-]+)\/evm\/\d+/g)) {
+    for (const m of f.text.matchAll(/https?:\/\/rpc\.(?:railhaus|gullyrpc)\.xyz\/([A-Za-z0-9_-]+)\/evm\/\d+/g)) { // names-gate: both hosts answer in a user's code
       const seg = m[1]!;
-      if (/^(gullychain|gully-internal)$/.test(seg) || lineIsAllowed(f.text, m.index!)) continue;
-      if (/[0-9]/.test(seg) && seg.length >= 16) out.push(mk("rpc", "rpc.key-in-url", "look-closely", f, m.index!, "A Gully RPC project key is written in a URL", "Keys belong in the environment, not in code. Rotate it in the portal. The keyless URL is https://rpc.gullyrpc.xyz/gullychain/evm/<chainId>."));
+      if (/^(open|gullychain|gully-internal)$/.test(seg) || lineIsAllowed(f.text, m.index!)) continue; // names-gate: keyless project names
+      if (/[0-9]/.test(seg) && seg.length >= 16) out.push(mk("rpc", "rpc.key-in-url", "look-closely", f, m.index!, "A Railhaus project key is written in a URL", "Keys belong in the environment, not in code. Rotate it in the portal. The keyless URL is https://rpc.railhaus.xyz/open/evm/<chainId>."));
     }
     for (const m of f.text.matchAll(/[?&](?:api_?key|apikey|key)=([A-Za-z0-9_-]{16,})/gi)) {
-      if (!/gullyrpc|gullychain|gully/i.test(f.text.slice(Math.max(0, m.index! - 160), m.index!))) continue;
+      if (!/railhaus|gully/i.test(f.text.slice(Math.max(0, m.index! - 160), m.index!))) continue;
       out.push(mk("rpc", "rpc.key-in-query", "look-closely", f, m.index!, "An API key is written in a query string", "Send keys in a header from the environment and rotate this one."));
     }
     // null required args
@@ -169,7 +169,7 @@ export const rpcRules: Rule[] = [
       out.push(mk("rpc", "rpc.null-required-arg", "look-closely", f, m.index!, "A read is called with null or undefined", "Validate the address or hash before the call."));
     }
     for (const m of f.text.matchAll(/\bgetLogs\s*\(\s*\{[^}]*\b(?:address|fromBlock)\s*:\s*(?:undefined|null)/g)) {
-      out.push(mk("rpc", "rpc.logs-null-filter", "attention", f, m.index!, "getLogs has a null or undefined filter field", "An empty filter can scan the whole chain. Set address and a bounded block range (Gully RPC limits ranges)."));
+      out.push(mk("rpc", "rpc.logs-null-filter", "attention", f, m.index!, "getLogs has a null or undefined filter field", "An empty filter can scan the whole chain. Set address and a bounded block range (Railhaus limits ranges)."));
     }
     return out;
   },
@@ -181,13 +181,13 @@ export const payRules: Rule[] = [
     if (!isCode(f.path) || isTest(f.path)) return [];
     const t = f.text;
     const out: Finding[] = [];
-    const handler = /(webhooks?\/gully-?pay|gullypay[-_]?webhook|x-gullypay-event\b)/i.exec(t);
+    const handler = /(webhooks?\/(?:gully-?pay|tendra)|(?:gullypay|tendra)[-_]?webhook|x-gullypay-event\b)/i.exec(t);
     if (!handler) return out;
     const sigHdr = /x-gullypay-(timestamped-)?signature/i.exec(t);
-    if (!sigHdr) return [mk("pay", "pay.webhook-no-verify", "look-closely", f, handler.index, "Gully Pay webhook handler does not check a signature", "Verify X-GullyPay-Timestamped-Signature on the raw body before trusting the event. Without it anyone can forge a paid order.")];
+    if (!sigHdr) return [mk("pay", "pay.webhook-no-verify", "look-closely", f, handler.index, "Tendra webhook handler does not check a signature", "Verify X-GullyPay-Timestamped-Signature on the raw body before trusting the event. Without it anyone can forge a paid order.")];
     if (!/(timingSafeEqual|compare_digest|ConstantTimeCompare|hash_equals|hmac\.Equal)/.test(t)) out.push(mk("pay", "pay.compare-unsafe", "look-closely", f, sigHdr.index, "Signature is not compared in constant time", "Use crypto.timingSafeEqual (Node) or hmac.compare_digest (Python) on equal-length buffers."));
     if (!/x-gullypay-timestamped-signature/i.test(t)) out.push(mk("pay", "pay.no-timestamp", "attention", f, sigHdr.index, "No replay protection (timestamped signature unused)", "Use X-GullyPay-Timestamped-Signature: t=<unix>,v1=<hmac of \"t.body\">, and refuse t more than 5 minutes from your clock."));
-    if (/JSON\.stringify\s*\(\s*req\.body/.test(t) || /createHmac[\s\S]{0,80}update\s*\(\s*JSON\.stringify/.test(t)) out.push(mk("pay", "pay.parsed-body-hmac", "attention", f, sigHdr.index, "Signature computed over a re-serialised body", "Use the raw body (express.raw) so the bytes match what Gully Pay signed."));
+    if (/JSON\.stringify\s*\(\s*req\.body/.test(t) || /createHmac[\s\S]{0,80}update\s*\(\s*JSON\.stringify/.test(t)) out.push(mk("pay", "pay.parsed-body-hmac", "attention", f, sigHdr.index, "Signature computed over a re-serialised body", "Use the raw body (express.raw) so the bytes match what Tendra signed."));
     if (!/x-gullypay-event-id|event\.id|evt\.id|\.id\b[\s\S]{0,40}(seen|processed|dedupe|idempot)/i.test(t)) out.push(mk("pay", "pay.no-dedupe", "info", f, handler.index, "Events are not deduplicated", "Deliveries retry with the same X-GullyPay-Event-Id. Store it and ignore repeats."));
     if (/checkout\.session\.completed/.test(t) && !/(amount|status\s*===?\s*['"]completed)/.test(t)) out.push(mk("pay", "pay.fulfil-unchecked", "info", f, handler.index, "Order is fulfilled without checking amount or status", "Check status is completed and the amount equals your order before fulfilling."));
     return out;
@@ -198,18 +198,19 @@ export const payRules: Rule[] = [
 export const idRules: Rule[] = [
   (f) => {
     const out: Finding[] = [];
-    for (const m of f.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["'](https?:\/\/gullyid\.xyz\/sdk(?:\/v1)?\.js[^"']*)["'][^>]*>/gi)) {
-      if (!/[?&]v=\d|\/v\d+\.\d+\.\d+\.js/.test(m[1]!)) out.push(mk("id", "id.sdk-floating", "attention", f, m.index!, "Gully ID SDK loads a floating file", "Pin a version (https://gullyid.xyz/sdk/v1.10.0.js) and add integrity: the floating file can be cached for hours and changes under you."));
+    for (const m of f.text.matchAll(/<script\b[^>]*\bsrc\s*=\s*["'](https?:\/\/(?:oriden|gullyid)\.xyz\/sdk(?:\/v1)?\.js[^"']*)["'][^>]*>/gi)) { // names-gate: both hosts serve the SDK
+      if (!/[?&]v=\d|\/v\d+\.\d+\.\d+\.js/.test(m[1]!)) out.push(mk("id", "id.sdk-floating", "attention", f, m.index!, "Oriden SDK loads a floating file", "Pin a version (https://oriden.xyz/sdk/v1.15.0.js) and add integrity: the floating file can be cached for hours and changes under you."));
     }
     for (const m of f.text.matchAll(/redirect_?uri["']?\s*[:=]\s*["'`]([^"'`]+)["'`]/gi)) {
       const u = m[1]!;
       if (/\*/.test(u)) out.push(mk("id", "id.redirect-wildcard", "look-closely", f, m.index!, "Redirect URI contains a wildcard", "Register and send exact redirect URIs only."));
       else if (/^http:\/\//i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(u)) out.push(mk("id", "id.redirect-http", "look-closely", f, m.index!, "Redirect URI is plain http", "Use https for every redirect URI except localhost."));
     }
-    if (/gullyid\.xyz\/sdk/.test(f.text)) {
+    if (/(oriden|gullyid)\.xyz\/sdk/.test(f.text)) { // names-gate: both hosts serve the SDK
       for (const m of f.text.matchAll(/http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*content\s*=\s*["']([^"']*)["']/gi)) {
         const script = /script-src([^;]*)/.exec(m[1]!)?.[1] ?? "";
-        if (script && !/gullyid\.xyz/.test(script)) out.push(mk("id", "id.csp", "attention", f, m.index!, "CSP script-src does not allow gullyid.xyz", "Add https://gullyid.xyz to script-src (and connect-src) so the sign-in SDK loads."));
+        if (script && !/(oriden|gullyid)\.xyz/.test(script)) out.push( // names-gate: both hosts serve the SDK
+          mk("id", "id.csp", "attention", f, m.index!, "CSP script-src does not allow oriden.xyz", "Add https://oriden.xyz to script-src (and connect-src) so the sign-in SDK loads."));
       }
     }
     return out;

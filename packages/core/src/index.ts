@@ -1,14 +1,12 @@
-export * from "./tools";
-export * from "./clients";
-export * from "./fixtures";
+export * from "./chains";
+export * from "./api";
+export * from "./samples";
 export * from "./detect";
 export * from "./safety";
 export * from "./ask";
 export * from "./solidity";
 export * from "./diff";
 export * from "./auth";
-export * from "./credits";
 export * from "./workspace";
 export * from "./explain";
-export * from "./brand";
-export const VERSION = "0.1.1";
+export const VERSION = "0.2.0";

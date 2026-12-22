@@ -1,15 +1,15 @@
 {
-  "name": "gully-dev-copilot",
-  "displayName": "Gully Dev Copilot",
-  "description": "Explain contracts and transactions, draft Foundry tests and check your Gully Core integration. Nothing leaves your machine until you press Send.",
-  "version": "0.1.1",
+  "name": "zayden-dev-copilot",
+  "displayName": "Zayden Dev Copilot",
+  "description": "Ask Zayden, explain transactions and contracts, and check your integration without leaving the editor. Nothing is sent until you press Send.",
+  "version": "0.2.0",
   "publisher": "gully-labs",
   "icon": "media/icon.png",
   "galleryBanner": {
-    "color": "#05090D",
+    "color": "#060D10",
     "theme": "dark"
   },
-  "homepage": "https://gullyai.xyz",
+  "homepage": "https://askzayden.xyz",
   "bugs": {
     "url": "https://github.com/gully-labs/gully-devtools/issues"
   },
@@ -26,7 +26,7 @@
   "keywords": [
     "solidity",
     "foundry",
-    "gully",
+    "zayden",
     "web3",
     "evm"
   ],
@@ -57,108 +57,131 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "gully",
-          "title": "Gully",
-          "icon": "media/gully-mark.svg"
+          "id": "zayden",
+          "title": "Zayden",
+          "icon": "media/zayden-mark-mono-white.svg"
         }
       ]
     },
     "views": {
-      "gully": [
+      "zayden": [
         {
           "type": "webview",
-          "id": "gully.chat",
+          "id": "zayden.chat",
           "name": "Dev Copilot"
         }
       ]
     },
     "commands": [
       {
-        "command": "gully.openChat",
-        "title": "Gully: Open Dev Copilot"
+        "command": "zayden.openChat",
+        "title": "Open Dev Copilot",
+        "category": "Zayden"
       },
       {
-        "command": "gully.explainSelection",
-        "title": "Gully: Explain selected code"
+        "command": "zayden.explainSelection",
+        "title": "Explain selection",
+        "category": "Zayden"
       },
       {
-        "command": "gully.generateForgeTest",
-        "title": "Gully: Draft a Foundry test for this function"
+        "command": "zayden.generateForgeTest",
+        "title": "Draft a Foundry test for this function",
+        "category": "Zayden"
       },
       {
-        "command": "gully.explainAddress",
-        "title": "Gully: Explain a transaction or contract address"
+        "command": "zayden.explainAddress",
+        "title": "Explain a transaction, contract or token",
+        "category": "Zayden"
       },
       {
-        "command": "gully.checkIntegration",
-        "title": "Gully: Check my Gully Core integration (local)"
+        "command": "zayden.checkIntegration",
+        "title": "Check my Gully Core integration (local)",
+        "category": "Zayden"
       },
       {
-        "command": "gully.insertSnippet",
-        "title": "Gully: Insert integration snippet"
+        "command": "zayden.insertSnippet",
+        "title": "Insert integration snippet",
+        "category": "Zayden"
       },
       {
-        "command": "gully.signIn",
-        "title": "Gully: Sign in with Gully ID"
+        "command": "zayden.toggleHover",
+        "title": "Turn token facts on hover on or off",
+        "category": "Zayden"
       },
       {
-        "command": "gully.signOut",
-        "title": "Gully: Sign out"
+        "command": "zayden.runChecks",
+        "title": "Run product checks on this workspace (local)",
+        "category": "Zayden"
       },
       {
-        "command": "gully.toggleHover",
-        "title": "Gully: Turn address hover on or off"
+        "command": "zayden.checkAirdropCsv",
+        "title": "Check this airdrop CSV (local)",
+        "category": "Zayden"
       },
       {
-        "command": "gully.runChecks",
-        "title": "Gully: Run product checks on this workspace (local)"
+        "command": "zayden.validateSafeBatch",
+        "title": "Check this Morion Safe batch (local)",
+        "category": "Zayden"
       },
       {
-        "command": "gully.checkAirdropCsv",
-        "title": "Gully: Check this airdrop CSV (Gully Core, local)"
-      },
-      {
-        "command": "gully.validateSafeBatch",
-        "title": "Gully: Check this Transaction Builder batch (Gully Multisig, local)"
-      },
-      {
-        "command": "gully.explainModules",
-        "title": "Gully: What each module does and never does"
+        "command": "zayden.explainModules",
+        "title": "What each product check does and never does",
+        "category": "Zayden"
       }
     ],
     "menus": {
       "editor/context": [
         {
-          "command": "gully.explainSelection",
+          "command": "zayden.explainSelection",
           "when": "editorHasSelection",
-          "group": "gully@1"
+          "group": "zayden@1"
         },
         {
-          "command": "gully.generateForgeTest",
-          "when": "editorLangId == solidity",
-          "group": "gully@2"
+          "command": "zayden.generateForgeTest",
+          "when": "resourceExtname == .sol",
+          "group": "zayden@2"
         }
       ]
     },
     "configuration": {
-      "title": "Gully",
+      "title": "Zayden",
       "properties": {
-        "gully.chainId": {
+        "zayden.chainId": {
           "type": "number",
-          "default": 485590,
-          "description": "Chain used for address and transaction reads (485590 is Gully Chain Testnet)."
+          "default": 8453,
+          "enum": [
+            8453,
+            1,
+            42161,
+            56,
+            4663,
+            99901,
+            6714,
+            7878787
+          ],
+          "enumItemLabels": [
+            "Base",
+            "Ethereum",
+            "Arbitrum One",
+            "BNB Chain",
+            "Robinhood Chain",
+            "Kinetiq Elysium",
+            "Anubis Network",
+            "Morion Testnet"
+          ],
+          "description": "Chain used when you explain an address or hover a token. A transaction is looked up on every chain."
         },
-        "gully.hover.enabled": {
+        "zayden.hover.enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Show token facts when you hover a 0x address. Sends only that address to Gully read services. Off by default."
+          "description": "Show token facts when you hover a 0x address. Sends only that address to the Zayden API. Off by default."
         },
-        "gully.offline": {
+        "zayden.offline": {
           "type": "boolean",
           "default": false,
           "description": "Use built-in sample data instead of live reads (demos and tests)."
         },
-        "gully.modules": {
+        "zayden.modules": {
           "type": "array",
           "items": {
             "type": "string",
@@ -183,25 +206,23 @@
             "web",
             "secrets"
           ],
-          "description": "Which Gully product modules run checks and offer snippets. Checks read files on your machine and send nothing."
+          "description": "Which product checks run and offer snippets. Checks read files on your machine and send nothing."
         },
-        "gully.checks.onSave": {
+        "zayden.checks.onSave": {
           "type": "boolean",
           "default": true,
-          "description": "Run the enabled module checks on the saved file (local only) and show them in the Problems panel."
+          "description": "Run the enabled checks on the saved file (local only) and show them in the Problems panel."
         }
       }
     }
   },
   "scripts": {
     "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=out/extension.js --minify",
-    "package": "npm run bundle && vsce package --no-dependencies"
-  },
-  "dependencies": {
-    "@gullylabs/devtools-core": "0.1.1",
-    "@gullylabs/devtools-checks": "0.1.1"
+    "package": "node ../../scripts/names-gate.mjs && npm run bundle && vsce package --no-dependencies"
   },
   "devDependencies": {
-    "@vscode/vsce": "^3.0.0"
+    "@gullylabs/devtools-core": "0.2.0",
+    "@gullylabs/devtools-checks": "0.2.0",
+    "@vscode/vsce": "3.9.2"
   }
 }

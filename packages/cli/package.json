@@ -1,21 +1,16 @@
 {
   "name": "@gullylabs/cli",
-  "version": "0.1.1",
-  "description": "gully: ask Zayden (Gully AI), explain transactions and contracts, read tokens and chains, start a Gully Core app.",
+  "version": "0.2.0",
+  "description": "gully: ask Zayden, explain transactions and contracts, read tokens and chains, start a Gully Core app.",
   "license": "MIT",
   "bin": {
-    "gully": "dist/src/bin.js"
+    "gully": "out/gully.js"
   },
-  "main": "dist/src/main.js",
   "files": [
-    "dist/src",
+    "out",
     "README.md",
     "LICENSE"
   ],
-  "dependencies": {
-    "@gullylabs/devtools-core": "0.1.1",
-    "@gullylabs/devtools-checks": "0.1.1"
-  },
   "engines": {
     "node": ">=20"
   },
@@ -31,5 +26,13 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "@gullylabs/devtools-core": "0.2.0",
+    "@gullylabs/devtools-checks": "0.2.0"
+  },
+  "scripts": {
+    "bundle": "esbuild src/bin.ts --bundle --platform=node --format=cjs --target=node20 --outfile=out/gully.js",
+    "prepack": "node ../../scripts/names-gate.mjs && npm run bundle"
   }
 }

@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, "../../../..");
 const WORDING = /not audited|unaudited|not been audited|no external audit/i;
 const ABOUT_GENERATED_CODE = [
   "Generated code is a draft: it is not audited",
-  "Draft written by Gully Dev Copilot. Not audited: review it",
+  "Draft written by Zayden Dev Copilot. Not audited: review it",
   'generated tests carry "draft, not audited"',
 ];
 const SKIP = new Set(["node_modules", ".git", "test", "target", "shots-tmp"]);

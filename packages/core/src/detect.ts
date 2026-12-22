@@ -2,6 +2,7 @@
 export type Detected =
   | { kind: "tx"; value: string }
   | { kind: "address"; value: string }
+  | { kind: "calldata"; value: string }
   | { kind: "abi"; value: unknown[] }
   | { kind: "solidity"; value: string }
   | { kind: "text"; value: string };
@@ -14,6 +15,7 @@ export function detect(input: string): Detected {
   const t = input.trim();
   if (TX_RE.test(t)) return { kind: "tx", value: t };
   if (ADDR_RE.test(t)) return { kind: "address", value: t };
+  if (/^0x([0-9a-fA-F]{2}){4,}$/.test(t)) return { kind: "calldata", value: t };
   if (t.startsWith("[") || t.startsWith("{")) {
     try {
       const j = JSON.parse(t);

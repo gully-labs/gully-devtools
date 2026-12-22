@@ -1,4 +1,4 @@
-import { redactSecrets, GENERATED_CODE_LINE, parseSolidity, findAddresses, type AskInput } from "@gullylabs/devtools-core";
+import { redactSecrets, GENERATED_CODE_LINE, parseSolidity, findAddresses, contextRoom, type AskInput } from "@gullylabs/devtools-core";
 
 /**
  * Editor logic with no `vscode` import, so it can be unit tested. The extension only wires these to the editor.
@@ -17,25 +17,30 @@ export interface SendPreview {
   input: AskInput;
 }
 
-const MAX_CONTEXT = 16_000;
-
 /** Redact secrets, cap size, and describe exactly what will leave the machine. */
 export function describeSend(p: Pending): SendPreview {
   const removed: Record<string, number> = {};
-  const context = p.context.map((c) => {
-    const r = redactSecrets(c.body.slice(0, MAX_CONTEXT));
-    for (const [k, v] of Object.entries(r.removed)) removed[k] = (removed[k] ?? 0) + v;
-    return { label: c.label, body: r.text };
-  });
+  const count = (r: Record<string, number>) => { for (const [k, v] of Object.entries(r)) removed[k] = (removed[k] ?? 0) + v; };
   const q = redactSecrets(p.question);
-  for (const [k, v] of Object.entries(q.removed)) removed[k] = (removed[k] ?? 0) + v;
+  count(q.removed);
+  // The live API takes 2,000 characters in all, so a longer selection is cut here and the person is told before sending.
+  let room = contextRoom({ question: q.text, context: p.context });
+  let cut = false;
+  const context = p.context.map((c) => {
+    const r = redactSecrets(c.body);
+    count(r.removed);
+    const body = r.text.slice(0, room);
+    if (body.length < r.text.length) cut = true;
+    room -= body.length;
+    return { label: c.label, body };
+  });
   const chars = context.reduce((n, c) => n + c.body.length, 0) + q.text.length;
   const removedText = Object.keys(removed).length ? ` Removed before sending: ${Object.entries(removed).map(([k, v]) => `${v} ${k}`).join(", ")}.` : "";
   return {
     chars,
     labels: context.map((c) => c.label),
     removed,
-    summary: `Send ${chars.toLocaleString("en-US")} characters${context.length ? ` from ${context.map((c) => c.label).join(", ")}` : ""} to Gully AI?${removedText}`,
+    summary: `Send ${chars.toLocaleString("en-US")} characters${context.length ? ` from ${context.map((c) => c.label).join(", ")}` : ""} to Zayden?${cut ? " The selection is longer than Zayden takes, so only its first part goes." : ""}${removedText}`,
     input: { question: q.text, context },
   };
 }
@@ -82,27 +87,4 @@ export function addressAt(lineText: string, character: number): string | null {
     if (character >= i && character <= i + a.length) return a;
   }
   return null;
-}
-
-export const SNIPPETS: { label: string; detail: string; body: string }[] = [
-  {
-    label: "Gully RPC client (viem)",
-    detail: "Read any Gully Core chain through Gully RPC, keyless.",
-    body: `import { createPublicClient, http } from "viem";\n\n// Gully RPC serves every Gully Core chain: https://rpc.gullyrpc.xyz/gullychain/evm/<chainId>\nexport const client = createPublicClient({\n  transport: http("https://rpc.gullyrpc.xyz/gullychain/evm/485590"),\n});\n`,
-  },
-  {
-    label: "Read the Gully Core manifest",
-    detail: "Addresses and fees come from one manifest, not from constants in your code.",
-    body: `export async function coreManifest() {\n  const r = await fetch("https://gullycore.xyz/manifest.json");\n  if (!r.ok) throw new Error("Could not load the Gully Core manifest");\n  return r.json(); // contains the chains, contract addresses and the fees block\n}\n`,
-  },
-  {
-    label: "Start a Gully Core app (terminal)",
-    detail: "Scaffold with the official starter.",
-    body: `npx @gullylabs/create-core-app my-gully-app\n`,
-  },
-];
-
-export function statusText(usd: number | null, signedIn: boolean): string {
-  if (!signedIn) return "Gully ID | Sign in";
-  return usd === null ? "Gully ID" : `Gully ID | $${usd.toFixed(2)}`;
 }
