@@ -94,7 +94,7 @@ const deliver = async (gh: GitHubPort) => {
 test("modules: Pay, Swoop, secrets and web findings in ONE comment; the secret value is never echoed", async () => {
   const files = {
     [`B:${CONFIG_PATH}`]: '{"enabled":true,"modules":["pay","swoop","secrets","web"]}',
-    "H:server/hook.ts": `app.post("/webhooks/gullypay", (req,res)=>{ const s = req.headers["x-gullypay-signature"]; if (s === mac) ok(); });\nconst k = "${KEYLINE}";`,
+    "H:server/hook.ts": `app.post("/webhooks/tendra", (req,res)=>{ const s = req.headers["x-gullypay-signature"]; if (s === mac) ok(); });\nconst k = "${KEYLINE}";`,
     "H:site/index.html": `<script src="https://swoopads.xyz/t.js"></script>\n<script src="https://cdn.example.com/a.js"></script>`,
   };
   const { gh, calls } = fake(files, [], [{ path: "server/hook.ts", status: "added" }, { path: "site/index.html", status: "added" }]);
@@ -102,7 +102,7 @@ test("modules: Pay, Swoop, secrets and web findings in ONE comment; the secret v
   assert.equal(r.action, "commented");
   assert.equal(calls.length, 1);
   const c = calls[0]!;
-  for (const m of [/Gully Pay/, /Swoop Ads/, /Secrets/, /Web basics/, /not compared in constant time/, /floating latest/, /no integrity attribute/]) assert.match(c, m);
+  for (const m of [/Tendra/, /Swoop Ads/, /Secrets/, /Web basics/, /not compared in constant time/, /floating latest/, /no integrity attribute/]) assert.match(c, m);
   assert.doesNotMatch(c, /cdcdcdcd/);
   assert.doesNotMatch(c, /\bLGTM|\bapproved\b/i);
 });

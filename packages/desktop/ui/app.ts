@@ -1,7 +1,7 @@
 // Desktop UI. Runs inside Tauri (clipboard and hotkey come from the Rust side) and in a plain browser for development.
 // In a browser it uses the built-in sample data and says so ("Demo data").
 import { explain } from "../../core/src/explain";
-import { FixtureClient, DirectClient } from "../../core/src/clients";
+import { createClient } from "../../core/src/api";
 import { ask, AskError } from "../../core/src/ask";
 import { detect } from "../../core/src/detect";
 
@@ -30,13 +30,13 @@ $("theme").addEventListener("click", () => {
 });
 if (demo) $("demo").hidden = false;
 
-const client = demo ? new FixtureClient() : new DirectClient();
+const client = createClient({ offline: demo });
 
 async function explainText(text: string) {
   const d = detect(text);
-  if (d.kind === "text") return toast("That is not a transaction, address, ABI or Solidity code.");
+  if (d.kind === "text") return toast("That is not a transaction, address, call data, ABI or Solidity code.");
   const r = await explain(text, client);
-  $("facts").textContent = [r.facts.title, ...r.facts.lines, ...r.facts.notes.map((n) => "note: " + n), "", "Information only, not financial advice or an audit."].join("\n");
+  $("facts").textContent = [r.title, ...r.lines, ...r.notes, "", "Information only, not financial advice or an audit."].join("\n");
 }
 
 async function explainClipboard() {
@@ -67,10 +67,10 @@ async function send() {
   if (!v) return;
   add("user", v);
   q.value = "";
-  if (demo && !params.has("live")) return add("bot", "Demo mode: no question was sent. In the installed app this goes to Zayden, the Gully AI assistant.");
+  if (demo && !params.has("live")) return add("bot", "Demo mode: no question was sent. In the installed app this goes to Zayden.");
   try {
     const r = await ask({ question: v });
-    add("bot", r.answer + (r.citations.length ? "\n\n" + r.citations.map((c) => `[${c.n}] ${c.title} ${c.url}`).join("\n") : ""));
+    add("bot", (r.note ? r.note + "\n\n" : "") + r.answer + (r.citations.length ? "\n\n" + r.citations.map((c) => `[${c.n}] ${c.title} ${c.url}`).join("\n") : ""));
   } catch (e) {
     add("bot", e instanceof AskError ? `${e.message} ${e.hint ?? ""}` : "Something went wrong.");
   }

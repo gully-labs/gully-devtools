@@ -3,8 +3,8 @@ import http from "node:http";
 import type { Finding, Rule, SourceFile } from "./types";
 import { mk } from "./util";
 
-// ================================================================ Gully Multisig: Transaction Builder batch validator
-export const MULTISIG_CHAINS: Record<string, string> = { "485590": "Gully Chain Testnet", "99901": "Kinetiq Elysium", "6714": "Anubis", "4663": "Robinhood Chain" };
+// ================================================================ Morion Safe: Transaction Builder batch validator
+export const MULTISIG_CHAINS: Record<string, string> = { "99901": "Kinetiq Elysium", "6714": "Anubis Network", "4663": "Robinhood Chain", "8453": "Base", "56": "BNB Chain" };
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const ZERO = /^0x0{40}$/;
 const RISKY_SELECTORS: Record<string, string> = {
@@ -32,8 +32,8 @@ export function validateSafeBatch(text: string): { ok: boolean; issues: BatchIss
   } catch {
     return { ok: false, issues: [{ severity: "look-closely", where: "file", message: "Not valid JSON." }], txCount: 0 };
   }
-  if (typeof j?.chainId !== "string" || !/^\d+$/.test(j.chainId)) add("look-closely", "chainId", "chainId must be a decimal string, for example \"485590\".");
-  else if (!MULTISIG_CHAINS[j.chainId]) add("attention", "chainId", `Chain ${j.chainId} is not one of the Gully Multisig chains (${Object.entries(MULTISIG_CHAINS).map(([k, v]) => `${k} ${v}`).join(", ")}).`);
+  if (typeof j?.chainId !== "string" || !/^\d+$/.test(j.chainId)) add("look-closely", "chainId", "chainId must be a decimal string, for example \"4663\".");
+  else if (!MULTISIG_CHAINS[j.chainId]) add("attention", "chainId", `Chain ${j.chainId} is not one of the Morion Safe chains (${Object.entries(MULTISIG_CHAINS).map(([k, v]) => `${k} ${v}`).join(", ")}).`);
   if (!j?.version) add("info", "version", "No version field (Transaction Builder writes \"1.0\").");
   if (!Array.isArray(j?.transactions) || j.transactions.length === 0) return { ok: false, issues: [...issues, { severity: "look-closely", where: "transactions", message: "No transactions in the batch." }], txCount: 0 };
   if (j.transactions.length > 100) add("attention", "transactions", `${j.transactions.length} transactions in one batch: large batches can exceed the block gas limit when executed.`);
@@ -117,14 +117,14 @@ export function checkAirdropCsv(csv: string, opts: { decimals?: number; max?: nu
   return { recipients: rows, uniqueRecipients: seen.size, totalBaseUnits: total, issues, ok: issues.length === 0 };
 }
 
-// ================================================================ Gully Pay: signing + local webhook tester (throwaway secrets only)
+// ================================================================ Tendra: signing + local webhook tester (throwaway secrets only)
 export function payTimestampedSignature(secret: string, body: string, t = Math.floor(Date.now() / 1000)): string {
   return `t=${t},v1=${crypto.createHmac("sha256", secret).update(`${t}.${body}`).digest("hex")}`;
 }
 export function payPlainSignature(secret: string, body: string): string {
   return crypto.createHmac("sha256", secret).update(body, "utf8").digest("hex");
 }
-/** Receiver-side check exactly as documented by Gully Pay (docs/webhooks): v1 matches, |now - t| <= 300 s. */
+/** Receiver-side check exactly as documented by Tendra (docs/webhooks): v1 matches, |now - t| <= 300 s. */
 export function verifyPayTimestamped(header: string | undefined, body: string, secret: string, now = Math.floor(Date.now() / 1000), toleranceS = 300): { ok: boolean; reason?: string } {
   if (!header) return { ok: false, reason: "missing header" };
   const parts = Object.fromEntries(header.split(",").map((kv) => kv.trim().split("=", 2)));
@@ -135,7 +135,7 @@ export function verifyPayTimestamped(header: string | undefined, body: string, s
   const got = Buffer.from(parts.v1!, "hex");
   return exp.length === got.length && crypto.timingSafeEqual(exp, got) ? { ok: true } : { ok: false, reason: "signature mismatch" };
 }
-/** Headers Gully Pay sends with a delivery, for local tests. The secret is whatever throwaway string you pass. */
+/** Headers Tendra sends with a delivery, for local tests. The secret is whatever throwaway string you pass. */
 export function buildPayDelivery(secret: string, event: { id: string; type: string; data: unknown }, t?: number) {
   const body = JSON.stringify({ ...event, created: new Date((t ?? Math.floor(Date.now() / 1000)) * 1000).toISOString() });
   return { body, headers: { "content-type": "application/json", "x-gullypay-event": event.type, "x-gullypay-event-id": event.id, "x-gullypay-signature": payPlainSignature(secret, body), "x-gullypay-timestamped-signature": payTimestampedSignature(secret, body, t), "x-gullypay-attempt": "1" } };

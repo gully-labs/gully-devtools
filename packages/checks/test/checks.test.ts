@@ -11,7 +11,7 @@ test("every module has info text with a 'never' line; snippets cover the module 
   for (const m of ["core", "swoop", "rpc", "pay", "id", "kre8", "multisig"]) assert.ok(snippetsFor(m).length > 0, m);
   // current facts: no retired hosts, names or versions in any snippet
   const all = JSON.stringify(snippetsFor());
-  assert.doesNotMatch(all, /DeepCore|glUSD|GullyAI|gullychain\.xyz\/portal|\/\/rpc\.gullychain\.xyz|\/\/bridge\.gullychain\.xyz|app\.kre8\.fun|t\/1\.0\.0\.js|sdk\/v1\.7/);
+  assert.doesNotMatch(all, /t\/1\.0\.0\.js|sdk\/v1\.7/);
   assert.match(all, /oracle-read-viem/);
   assert.ok(SNIPPETS.every((s) => !/0x(?!0{40})[0-9a-f]{40}/i.test(s.body)));
   assert.ok(SNIPPETS.every((s) => !/\b(sk|gk)_[A-Za-z0-9]{20,}/.test(s.body)));
@@ -62,7 +62,7 @@ test("swoop: tag pinning, SRI, deny pages, CSP, sandbox, utm, link preview, post
 
 test("rpc: key in URL, null required args, getLogs null filter; keyless URL is fine", () => {
   const key = "a1b2c3d4e5f6a7b8c9d0e1f2";
-  const src = `const u = "https://rpc.gullyrpc.xyz/${key}/evm/485590";\nconst ok = "https://rpc.gullyrpc.xyz/gullychain/evm/485590";\nrpc({ "method": "eth_getBalance", "params": [null, "latest"] });\nclient.getBalance(undefined);\nclient.getLogs({ address: undefined, fromBlock: 1n });`;
+  const src = `const u = "https://rpc.railhaus.xyz/${key}/evm/8453";\nconst ok = "https://rpc.railhaus.xyz/open/evm/8453";\nrpc({ "method": "eth_getBalance", "params": [null, "latest"] });\nclient.getBalance(undefined);\nclient.getLogs({ address: undefined, fromBlock: 1n });`;
   const fs = runChecks([f("a.ts", src)], { modules: ["rpc"] });
   const ids = fs.map((x) => x.rule);
   for (const id of ["rpc.key-in-url", "rpc.null-required-arg", "rpc.logs-null-filter"]) assert.ok(ids.includes(id), id);
@@ -94,9 +94,9 @@ test("web: third-party script without integrity", () => {
 });
 
 test("multisig batch validator", () => {
-  const good = { version: "1.0", chainId: "485590", meta: { name: "n" }, transactions: [{ to: "0x" + "1".repeat(40), value: "0", data: "0xa9059cbb" + "0".repeat(128) }] };
+  const good = { version: "1.0", chainId: "4663", meta: { name: "n" }, transactions: [{ to: "0x" + "1".repeat(40), value: "0", data: "0xa9059cbb" + "0".repeat(128) }] };
   assert.equal(validateSafeBatch(JSON.stringify(good)).ok, true);
-  const bad = { chainId: 485590, transactions: [{ to: "0x123", value: 1, data: "0xabc" }, { to: "0x" + "0".repeat(40), value: "0", data: "0xf2fde38b" + "0".repeat(64) }, { to: "0x" + "2".repeat(40), value: "0", data: null }] };
+  const bad = { chainId: 4663, transactions: [{ to: "0x123", value: 1, data: "0xabc" }, { to: "0x" + "0".repeat(40), value: "0", data: "0xf2fde38b" + "0".repeat(64) }, { to: "0x" + "2".repeat(40), value: "0", data: null }] };
   const r = validateSafeBatch(JSON.stringify(bad));
   assert.equal(r.ok, false);
   const msgs = r.issues.map((i) => i.message).join("\n");

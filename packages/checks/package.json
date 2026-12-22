@@ -1,7 +1,7 @@
 {
   "name": "@gullylabs/devtools-checks",
-  "version": "0.1.1",
-  "description": "Offline product checks for Gully projects (Gully Core, Swoop Ads, Gully RPC and Chain, Gully Pay, Gully ID, Gully Multisig). Used by the CLI, the editor, the GitHub App and the GitHub Action.",
+  "version": "0.2.0",
+  "description": "Offline product checks for Gully projects (Gully Core, Swoop Ads, Railhaus, Tendra, Oriden, Morion Safe). Used by the CLI, the editor, the GitHub App and the GitHub Action.",
   "license": "MIT",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
@@ -11,7 +11,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@gullylabs/devtools-core": "0.1.1"
+    "@gullylabs/devtools-core": "0.2.0"
   },
   "engines": {
     "node": ">=20"

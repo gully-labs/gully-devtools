@@ -1,8 +1,7 @@
-/* Gully Dev Copilot sidebar. All text is added with textContent: model answers are never parsed as HTML. */
+/* Zayden Dev Copilot sidebar. All text is added with textContent: model answers are never parsed as HTML. */
 (function () {
   const vscode = acquireVsCodeApi();
   const app = document.getElementById("app");
-  const owl = app.dataset.owl;
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -10,13 +9,16 @@
     return e;
   };
   const header = el("div", "hd");
-  header.append(el("strong", null, "Zayden · Gully Dev Copilot"));
+  header.append(el("strong", null, "Zayden Dev Copilot"));
   const log = el("div", "log");
   const empty = el("div", "empty");
-  const img = el("img");
-  img.src = owl;
-  img.alt = "";
-  empty.append(img, el("p", null, "Ask about Gully Core, your contracts or a transaction."), el("p", "hint", "Nothing is sent until you press Send. You will see exactly what goes."));
+  const mark = (cls, src) => {
+    const i = el("img", "mark " + cls);
+    i.src = src;
+    i.alt = "";
+    return i;
+  };
+  empty.append(mark("on-dark", app.dataset.dark), mark("on-light", app.dataset.light), el("p", null, "Ask about the Gully Labs products, your code or a contract."), el("p", "hint", "Nothing is sent until you press Send. You will see exactly what goes."));
   log.append(empty);
   const ctxRow = el("label", "ctx");
   const cb = el("input");

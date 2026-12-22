@@ -7,3 +7,5 @@ target
 shots-tmp
 
 !action/dist
+packages/*/out
+*.tgz

@@ -1,9 +1,9 @@
 {
   "name": "gully-devtools",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
-  "description": "Gully for developers: CLI, editor extension, GitHub App and desktop app. Monorepo; packages publish under @gullylabs.",
+  "description": "Developer tools by Gully Labs: the gully command line, Zayden Dev Copilot for editors, a GitHub App and a desktop app.",
   "workspaces": [
     "packages/core",
     "packages/checks",
@@ -15,7 +15,11 @@
   "scripts": {
     "build": "tsc -b packages/core packages/checks packages/cli packages/github-app packages/vscode && node scripts/bundle-desktop.mjs && node scripts/bundle-action.mjs",
     "test": "npm run build && node scripts/run-tests.mjs",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "gate": "node scripts/names-gate.mjs",
+    "bundle": "npm run bundle -w @gullylabs/cli -w zayden-dev-copilot",
+    "live": "npm run bundle -w @gullylabs/cli && node scripts/live.mjs",
+    "package": "npm test && npm run package -w zayden-dev-copilot && npm pack -w @gullylabs/cli"
   },
   "engines": {
     "node": ">=20"

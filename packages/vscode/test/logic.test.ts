@@ -1,6 +1,10 @@
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { describeSend, functionAtLine, forgeTestPrompt, addressAt, statusText, SNIPPETS } from "../src/logic";
+import { buildQuestion, MAX_QUESTION } from "@gullylabs/devtools-core";
+import { describeSend, functionAtLine, forgeTestPrompt, addressAt, explainSelectionPrompt } from "../src/logic";
 
 const SRC = `pragma solidity ^0.8.20;
 contract Vault {
@@ -17,11 +21,15 @@ contract Vault {
 test("describeSend lists exactly what leaves, removes secrets and caps size", () => {
   const key = "0x" + "ab".repeat(32);
   const p = describeSend({ question: "why?", context: [{ label: "A.sol (selection)", body: `PRIVATE_KEY=supersecret\nconst k = "${key}";\ncontract A {}` }] });
-  assert.match(p.summary, /^Send [\d,]+ characters from A\.sol \(selection\) to Gully AI\?/);
+  assert.match(p.summary, /^Send [\d,]+ characters from A\.sol \(selection\) to Zayden\?/);
   assert.match(p.summary, /Removed before sending/);
   assert.doesNotMatch(JSON.stringify(p.input), /supersecret|abab/);
   const big = describeSend({ question: "q", context: [{ label: "big", body: "x".repeat(100_000) }] });
-  assert.ok(big.chars <= 16_010);
+  assert.match(big.summary, /only its first part goes/);
+  assert.ok(buildQuestion(big.input).length <= MAX_QUESTION, String(buildQuestion(big.input).length));
+  const long = describeSend(explainSelectionPrompt("y".repeat(5000), "contracts/some/deep/path/Vault.sol"));
+  assert.ok(buildQuestion(long.input).length <= MAX_QUESTION);
+  assert.doesNotMatch(p.summary, /first part/);
   assert.equal(describeSend({ question: "q", context: [] }).labels.length, 0);
 });
 
@@ -45,9 +53,14 @@ test("addressAt only matches inside the address", () => {
   assert.equal(addressAt(line, 3), null);
 });
 
-test("status chip text and snippets", () => {
-  assert.equal(statusText(null, false), "Gully ID | Sign in");
-  assert.equal(statusText(12, true), "Gully ID | $12.00");
-  assert.ok(SNIPPETS.every((s) => !/0x[0-9a-f]{40}/i.test(s.body)), "snippets must not hard-code addresses");
-  assert.ok(SNIPPETS.some((s) => /gullyrpc\.xyz\/gullychain\/evm/.test(s.body)));
+test("the marks in the package are the Zayden kit files, byte for byte (kit zayden-a-2026-12-17)", () => {
+  const KIT: Record<string, string> = {
+    "zayden-mark-mono-white.svg": "29741fe98eb467e090acb71c7ebf9868e1c0d358568c3a93f3c14adb93ad9b1f", // logo/
+    "zayden-mark-on-dark.svg": "b28700829f591299d007d0c44dea7bbba116a4d6f682453beb86f3455e84fd60", // logo/
+    "zayden-mark-on-light.svg": "9273669752841d8a28be9bfa9013adcdbaf5a3b617366e3d928648b9eb96a6ef", // logo/
+    "icon.png": "4ff09af93210e8e1bdc0c3a14b457f93137292281624b9d46a6544bb22b90ea5", // store/browser-extension/zayden-extension-128.png
+  };
+  const dir = path.resolve(__dirname, "../../media");
+  for (const [f, sha] of Object.entries(KIT)) assert.equal(createHash("sha256").update(readFileSync(path.join(dir, f))).digest("hex"), sha, f);
+  assert.deepEqual(readdirSync(dir).filter((f) => /\.(svg|png)$/.test(f)).sort(), Object.keys(KIT).sort());
 });
